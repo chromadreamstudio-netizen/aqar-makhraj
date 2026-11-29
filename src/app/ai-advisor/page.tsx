@@ -7,15 +7,19 @@ import { supabase } from '../../lib/supabase';
 import {
   ADMIN_WHATSAPP,
   BASRA_DISTRICTS,
+  DEED_OPTIONS,
   USD_TO_IQD_MARKET,
   findBasraDistrict,
+  getDeedMultiplier,
   notifyLead,
 } from '../../lib/basraData';
+import type { DeedType } from '../../lib/basraData';
 
 export default function AiAdvisorPage() {
   const [step, setStep] = useState(1);
 
-  const [district, setDistrict] = useState(BASRA_DISTRICTS[6].name);
+  const [district, setDistrict] = useState(BASRA_DISTRICTS[8].name);
+  const [deedType, setDeedType] = useState<DeedType>('investment_contract');
   const [mapsLink, setMapsLink] = useState('');
   const [locationObj, setLocationObj] = useState<{ lat: number; lng: number } | null>(null);
   const [locationStatus, setLocationStatus] = useState('اختياري: يمكنك التقاط موقع العقار لرفع دقة التقييم');
@@ -32,7 +36,9 @@ export default function AiAdvisorPage() {
   const [loadingMessage, setLoadingMessage] = useState('جاري قراءة مؤشر أسعار أحياء البصرة...');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [estimatedPrice, setEstimatedPrice] = useState<number>(0);
+  const [minPriceUsd, setMinPriceUsd] = useState<number>(0);
+  const [maxPriceUsd, setMaxPriceUsd] = useState<number>(0);
+  const [midPriceUsd, setMidPriceUsd] = useState<number>(0);
   const [potentialPrice, setPotentialPrice] = useState<number>(0);
   const [expectedRent, setExpectedRent] = useState<number>(0);
 
@@ -61,22 +67,33 @@ export default function AiAdvisorPage() {
     const area = Math.max(20, Number(space) || 100);
 
     let typeMultiplier = 1.0;
-    if (propertyType === 'villa') typeMultiplier = 1.12;
+    if (propertyType === 'villa') typeMultiplier = 1.1;
     else if (propertyType === 'commercial') typeMultiplier = 1.45;
     else if (propertyType === 'land') typeMultiplier = 0.72;
 
     let condMultiplier = 1.0;
-    if (condition === 'skeleton') condMultiplier = 0.62;
-    else if (condition === 'old') condMultiplier = 0.78;
-    else if (condition === 'vip') condMultiplier = 1.15;
+    if (condition === 'skeleton') condMultiplier = 0.65;
+    else if (condition === 'old') condMultiplier = propertyType === 'villa' ? 0.82 : 0.78;
+    else if (condition === 'vip') condMultiplier = 1.14;
 
-    const dirMultiplier = direction === 'ركن / واجهتين' ? 1.06 : 1.0;
+    const deedMultiplier = getDeedMultiplier(deedType, dist.category);
+    const dirMultiplier = direction === 'ركن / واجهتين' ? 1.05 : 1.0;
 
-    const current = Math.round(area * dist.baseSqmUsd * typeMultiplier * condMultiplier * dirMultiplier);
-    const upgraded = Math.round(area * dist.baseSqmUsd * typeMultiplier * 1.15 * dirMultiplier);
-    const rentEst = Math.round(dist.avgRentUsd * (area / 120) * (condition === 'old' ? 0.65 : 1.0));
+    const mid = Math.round(
+      area * dist.baseSqmUsd * typeMultiplier * condMultiplier * deedMultiplier * dirMultiplier
+    );
+    const minVal = Math.round(mid * 0.92);
+    const maxVal = Math.round(mid * 1.08);
+    const upgraded = Math.round(
+      area * dist.baseSqmUsd * typeMultiplier * 1.14 * deedMultiplier * dirMultiplier
+    );
+    const rentEst = Math.round(
+      dist.avgRentUsd * (area / 120) * (condition === 'old' ? 0.65 : condition === 'vip' ? 1.2 : 1.0)
+    );
 
-    setEstimatedPrice(current);
+    setMidPriceUsd(mid);
+    setMinPriceUsd(minVal);
+    setMaxPriceUsd(maxVal);
     setPotentialPrice(upgraded);
     setExpectedRent(Math.max(250, rentEst));
   };
@@ -88,15 +105,19 @@ export default function AiAdvisorPage() {
     calculateValuation();
     setStep(2);
 
-    setTimeout(() => setLoadingMessage(`🔍 تحليل متوسط سعر المتر في ${district}...`), 700);
-    setTimeout(() => setLoadingMessage('📐 احتساب المساحة، حالة البناء، وعائد الإيجار المتوقع...'), 1500);
-    setTimeout(() => setStep(3), 2400);
+    setTimeout(() => setLoadingMessage(`🔍 تحليل متوسط سعر المتر ونوع السند في ${district}...`), 650);
+    setTimeout(() => setLoadingMessage('📐 احتساب المساحة، حالة البناء، وعائد الإيجار المتوقع...'), 1400);
+    setTimeout(() => setStep(3), 2200);
   };
+
+  const selectedDeedLabel = DEED_OPTIONS.find((d) => d.id === deedType)?.label || deedType;
 
   const submitLead = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!phone.trim()) return alert('يرجى إدخال رقم الواتساب لفتح التقرير.');
     setIsSubmitting(true);
+
+    const fullDetails = `نوع السند: ${selectedDeedLabel}${details.trim() ? ` | ${details.trim()}` : ''}`;
 
     const { error } = await supabase.from('valuation_leads').insert([
       {
@@ -110,8 +131,8 @@ export default function AiAdvisorPage() {
         maps_link: mapsLink.trim() || null,
         gps_lat: locationObj?.lat || null,
         gps_lng: locationObj?.lng || null,
-        details: details.trim() || null,
-        estimated_price_usd: estimatedPrice,
+        details: fullDetails,
+        estimated_price_usd: midPriceUsd,
         potential_price_usd: potentialPrice,
         phone_number: phone.trim(),
       },
@@ -120,8 +141,8 @@ export default function AiAdvisorPage() {
     if (!error) {
       await notifyLead({
         category: '🎯 تقييم ذكي لعقار بالبصرة (Lead)',
-        summary: `${district} | ${propertyType} (${condition}) | ${space}م² | التقدير: $${estimatedPrice.toLocaleString()}`,
-        extra: `الإيجار المتوقع: $${expectedRent}/شهر ${details ? '| ' + details : ''}`,
+        summary: `${district} | ${selectedDeedLabel} | ${space}م² | النطاق: $${minPriceUsd.toLocaleString()} - $${maxPriceUsd.toLocaleString()}`,
+        extra: `الحالة: ${condition} | الإيجار المتوقع: $${expectedRent}/شهر`,
         phone: phone.trim(),
       });
     }
@@ -130,7 +151,8 @@ export default function AiAdvisorPage() {
     setStep(4);
   };
 
-  const iqdMillion = Math.round((estimatedPrice * USD_TO_IQD_MARKET) / 1_000_000);
+  const minIqdMillion = Math.round((minPriceUsd * USD_TO_IQD_MARKET) / 1_000_000);
+  const maxIqdMillion = Math.round((maxPriceUsd * USD_TO_IQD_MARKET) / 1_000_000);
   const potentialIqdMillion = Math.round((potentialPrice * USD_TO_IQD_MARKET) / 1_000_000);
 
   return (
@@ -143,33 +165,55 @@ export default function AiAdvisorPage() {
             <div>
               <div className="text-center mb-8">
                 <span className="bg-emerald-100 text-emerald-800 px-4 py-1.5 rounded-full text-xs font-extrabold inline-block mb-3">
-                  مؤشر أسعار البصرة 2026
+                  مؤشر أسعار البصرة المحدّث 2026
                 </span>
                 <h1 className="text-2xl sm:text-4xl font-black text-slate-900 mb-3">
-                  اكتشف السعر الحقيقي لعقارك في البصرة
+                  اكتشف النطاق السعري الحقيقي لعقارك في البصرة
                 </h1>
                 <p className="text-slate-600 text-sm sm:text-base font-medium">
-                  تحليل فوري يعتمد على متوسط أسعار الأحياء والمجمعات السكنية بالبصرة مع حساب عائد الإيجار والتجديد.
+                  تحليل فوري يأخذ بالحسبان المنطقة، نوع السند (طابو صرف / استثماري / زراعي)، حالة البناء، وعائد الإيجار.
                 </p>
               </div>
 
               <form onSubmit={startAnalysis} className="space-y-6">
                 <div className="bg-slate-50 p-5 sm:p-6 rounded-2xl border border-slate-200 space-y-4">
-                  <div className="text-xs font-extrabold text-emerald-700">1. الموقع داخل البصرة</div>
+                  <div className="text-xs font-extrabold text-emerald-700">1. الموقع ونوع السند في البصرة</div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">اختر المنطقة أو المجمع السكني</label>
-                    <select
-                      value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      className="w-full p-3.5 rounded-xl bg-white border border-slate-300 font-bold text-sm outline-none focus:border-emerald-600"
-                    >
-                      {BASRA_DISTRICTS.map((d) => (
-                        <option key={d.name} value={d.name}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">المنطقة أو المجمع السكني</label>
+                      <select
+                        value={district}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDistrict(val);
+                          const d = findBasraDistrict(val);
+                          setDeedType(d.category === 'compound' ? 'investment_contract' : 'tapu_sirf');
+                        }}
+                        className="w-full p-3.5 rounded-xl bg-white border border-slate-300 font-bold text-sm outline-none focus:border-emerald-600"
+                      >
+                        {BASRA_DISTRICTS.map((d) => (
+                          <option key={d.name} value={d.name}>
+                            {d.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">نوع السند القانوني</label>
+                      <select
+                        value={deedType}
+                        onChange={(e) => setDeedType(e.target.value as DeedType)}
+                        className="w-full p-3.5 rounded-xl bg-white border border-slate-300 font-bold text-sm outline-none focus:border-emerald-600"
+                      >
+                        {DEED_OPTIONS.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -273,7 +317,7 @@ export default function AiAdvisorPage() {
                       type="text"
                       value={details}
                       onChange={(e) => setDetails(e.target.value)}
-                      placeholder="طابو صرف، طاقة شمسية، قرب شارع رئيسي..."
+                      placeholder="عرض الشارع، طاقة شمسية، قرب شارع رئيسي..."
                       className="w-full p-3 rounded-xl bg-white border border-slate-200 font-medium text-sm"
                     />
                   </div>
@@ -283,7 +327,7 @@ export default function AiAdvisorPage() {
                   type="submit"
                   className="w-full bg-slate-900 hover:bg-emerald-600 text-white py-4 rounded-2xl text-lg font-extrabold transition-all shadow-lg"
                 >
-                  ⚡ احسب التقييم المالي الآن
+                  ⚡ احسب النطاق السعري الآن
                 </button>
               </form>
             </div>
@@ -302,7 +346,7 @@ export default function AiAdvisorPage() {
               <div className="text-5xl mb-4">🎯</div>
               <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mb-3">التقرير المالي جاهز!</h2>
               <p className="text-slate-600 text-sm font-medium mb-6 leading-relaxed">
-                أدخل رقم الواتساب الخاص بك لعرض <strong>السعر التقديري بالدولار والدينار العراقي فوراً على الشاشة</strong> مع تحليل الإيجار والتجديد.
+                أدخل رقم الواتساب الخاص بك لعرض <strong>النطاق السعري العادل بالدولار والدينار العراقي فوراً على الشاشة</strong> مع تحليل الإيجار والتجديد.
               </p>
 
               <form onSubmit={submitLead} className="space-y-4">
@@ -320,7 +364,7 @@ export default function AiAdvisorPage() {
                   disabled={isSubmitting}
                   className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-xl text-base font-extrabold shadow-lg transition-all"
                 >
-                  {isSubmitting ? 'جاري فتح التقرير...' : 'افتح التقرير والسعر الآن 🔓'}
+                  {isSubmitting ? 'جاري فتح التقرير...' : 'افتح التقرير والنطاق السعري الآن 🔓'}
                 </button>
               </form>
             </div>
@@ -332,17 +376,19 @@ export default function AiAdvisorPage() {
                 <div className="text-5xl mb-3">📈</div>
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900">تقرير التقييم المبدئي — {district}</h2>
                 <p className="text-emerald-600 text-xs sm:text-sm font-bold mt-1">
-                  المساحة: {space}م² • الأرقام استرشادية وفق متوسط سوق البصرة الحالي
+                  {selectedDeedLabel} • المساحة: {space}م² • نطاق استرشادي وفق متوسط سوق البصرة
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-slate-900 text-white p-6 rounded-2xl text-center">
-                  <p className="text-xs text-slate-400 font-bold mb-1">القيمة السوقية التقديرية اليوم</p>
-                  <p className="text-3xl font-black text-emerald-400" dir="ltr">
-                    ~ ${estimatedPrice.toLocaleString()}
+                  <p className="text-xs text-slate-400 font-bold mb-1">النطاق السعري العادل اليوم</p>
+                  <p className="text-2xl sm:text-3xl font-black text-emerald-400" dir="ltr">
+                    ${minPriceUsd.toLocaleString()} - ${maxPriceUsd.toLocaleString()}
                   </p>
-                  <p className="text-xs text-slate-300 mt-1 font-semibold">حوالي {iqdMillion.toLocaleString()} مليون د.ع</p>
+                  <p className="text-xs text-slate-300 mt-1 font-semibold">
+                    بين {minIqdMillion.toLocaleString()} و {maxIqdMillion.toLocaleString()} مليون د.ع
+                  </p>
                 </div>
                 <div className="bg-emerald-50 border border-emerald-200 p-6 rounded-2xl text-center">
                   <p className="text-xs text-emerald-800 font-bold mb-1">متوسط الإيجار الشهري المتوقع</p>
@@ -369,7 +415,11 @@ export default function AiAdvisorPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+              <p className="text-[11px] text-slate-400 text-center font-medium">
+                * ملاحظة: يختلف السعر الفعلي بنسبة 5%–10% حسب عرض الشارع، عمر البناء الدقيق، وجودة التشطيب. للتسعير الدقيق المجاني تواصل مع فريقنا بالواتساب.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <Link
                   href="/services"
                   className="text-center bg-slate-900 hover:bg-emerald-600 text-white py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm transition-all"
@@ -384,7 +434,7 @@ export default function AiAdvisorPage() {
                 </Link>
                 <a
                   href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                    `مرحباً عقار مخرج، قيّمت عقاري في ${district} (${space}م²) وظهر التقدير ~${estimatedPrice}$ وأريد استشارة لبيعه أو تأجيره أو تجديده.`
+                    `مرحباً عقار مخرج، قيّمت عقاري في ${district} (${selectedDeedLabel}، ${space}م²) وظهر النطاق بين ${minPriceUsd}$ و${maxPriceUsd}$ وأريد استشارة دقيقة.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
