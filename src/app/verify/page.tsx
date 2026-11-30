@@ -67,7 +67,8 @@ export default function VerifyPage() {
     const district = findBasraDistrict(districtName);
     const area = Math.max(40, Number(areaSqm) || 150);
     const rawPrice = Math.max(1, Number(askingPrice) || 0);
-    const askingUsd = currency === 'USD' ? rawPrice : Math.round(rawPrice / USD_TO_IQD_MARKET);
+    const iqdAmount = rawPrice < 10000 ? rawPrice * 1000000 : rawPrice;
+    const askingUsd = currency === 'USD' ? rawPrice : Math.round(iqdAmount / USD_TO_IQD_MARKET);
 
     const mult = getDeedMultiplier(deedType, district.category);
     const fairCenter = Math.round(district.baseSqmUsd * area * mult);
@@ -252,7 +253,7 @@ export default function VerifyPage() {
                   className="rounded-xl border border-slate-300 px-3 py-3 text-sm font-black bg-slate-50"
                 >
                   <option value="USD">دولار $</option>
-                  <option value="IQD">دينار</option>
+                  <option value="IQD">مليون د.ع</option>
                 </select>
               </div>
             </div>

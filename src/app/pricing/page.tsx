@@ -155,10 +155,10 @@ export default function PricingPage() {
               <p className="text-xs text-slate-500 mt-1">حول منصتنا إلى مصدر زبائنك اليومي بالبصرة</p>
               <div className="my-6">
                 <span className="text-4xl font-black text-emerald-700">
-                  {billing === 'annual' ? '$37.5' : '$50'}
+                  {billing === 'annual' ? '$30' : '$40'}
                 </span>
                 <span className="text-xs font-bold text-slate-500 mr-2">
-                  / شهريا {billing === 'annual' ? '(تدفع 450$ سنويا)' : '(أو 75 ألف د.ع زين كاش)'}
+                  / شهريا {billing === 'annual' ? '(تدفع 360$ سنويا  وفر 120$)' : '(أو 60 ألف د.ع زين كاش)'}
                 </span>
               </div>
               <ul className="space-y-3 text-sm text-slate-800 font-semibold mb-8">
@@ -188,10 +188,10 @@ export default function PricingPage() {
               <p className="text-xs text-slate-400 mt-1">وصول حصري للصفقات الكبرى قبل نزولها للسوق</p>
               <div className="my-6">
                 <span className="text-4xl font-black text-amber-400">
-                  {billing === 'annual' ? '$300' : '$35'}
+                  {billing === 'annual' ? '$60' : '$80'}
                 </span>
                 <span className="text-xs font-bold text-slate-400 mr-2">
-                  {billing === 'annual' ? '/ سنويا (الأوفر)' : '/ شهريا (أو 180$ نصف سنوي)'}
+                  / شهريا {billing === 'annual' ? '(تدفع 720$ سنويا  وفر 240$)' : '(أو 120 ألف د.ع زين كاش)'}
                 </span>
               </div>
               <ul className="space-y-3 text-sm text-slate-200 font-medium mb-8">

@@ -105,8 +105,12 @@ export default function HomePage() {
 
   const formatPrice = (item: MarketListing) => {
     const val = Number(item.price || 0);
-    if (item.currency === 'USD') {
+    const curr = (item.currency || '').trim();
+    if (curr === 'USD' || curr === '$') {
       return `$${val.toLocaleString('en-US')}${item.listing_type === 'rent' ? ' / شهر' : ''}`;
+    }
+    if (curr.includes('مليون') || (item.listing_type !== 'rent' && val > 0 && val < 10000)) {
+      return `${val.toLocaleString('en-US')} مليون د.ع`;
     }
     if (val >= 1000000) {
       return `${(val / 1000000).toFixed(val % 1000000 === 0 ? 0 : 1)} مليون د.ع`;
@@ -123,9 +127,9 @@ export default function HomePage() {
         <img
           src="/images/hero-iraq.jpg"
           alt="عقارات ومجمعات البصرة والعراق"
-          className="absolute inset-0 w-full h-full object-cover opacity-35"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-85 brightness-110"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/75 to-slate-950" />
+        <div className="absolute inset-0 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/15" />
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
           <div className="max-w-3xl">
