@@ -1,623 +1,525 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
-import Navbar from '../components/Navbar';
-import { supabase } from '../lib/supabase';
-import { ADMIN_WHATSAPP, notifyLead } from '../lib/basraData';
+import Navbar from '@/components/Navbar';
+import { supabase } from '@/lib/supabase';
+import { ADMIN_WHATSAPP } from '@/lib/basraData';
 
-interface FeaturedRental {
+interface MarketListing {
   id: string;
   title: string;
+  listing_type: string;
   district: string;
-  area_sqm: number | null;
-  rooms: number | null;
+  property_category: string;
+  area_sqm: number;
+  rooms: number;
   price: number;
-  currency: 'USD' | 'IQD';
-  price_period: string | null;
-  image_url: string | null;
+  currency: string;
+  price_period: string;
+  image_url: string;
   is_vip: boolean;
-  condition: string;
 }
 
-const FALLBACK_RENT_IMG =
-  'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';
+const TRUTH_REPORTS = [
+  {
+    badge: 'تحقيق السندات',
+    stat: 'فرق 45%',
+    title: 'فخ الطابو الزراعي (سند 25) مقابل الطابو الصرف بالبصرة',
+    desc: 'عشرات المشترين يدفعون سعر طابو صرف على عقار زراعي أو فيه تجاوز. افحص نوع السند والسعر الحقيقي لمنطقتك قبل لا تدفع دينار عربون.',
+    cta: 'افحص السند والسعر مجانا',
+    href: '/verify',
+  },
+  {
+    badge: 'حقيقة عائد الإيجار',
+    stat: '350$  800$',
+    title: 'شلون شقة قديمة بالجزائر أو الطويسة تضاعف إيجارها',
+    desc: 'شقق قديمة تتأجر بـ 350$ بينما مهندسو الشركات النفطية يدفعون 750$900$ للشقة المجددة المفروشة. احسب تكلفة التجديد وقارن 3 عروض شركات مجانا.',
+    cta: 'احسب تكلفة التشطيب والطاقة',
+    href: '/services',
+  },
+  {
+    badge: 'حقيقة المجمعات',
+    stat: '0% عمولة',
+    title: 'لا تفسخ عقد شقتك بالمجمع وتخسر 15% غرامة للشركة!',
+    desc: 'بدل خسارة غرامة الفسخ تنازل عن شقتك بسعر التعاقد القديم عبر نظام البيع الصامت بدون ما ينتشر رقمك للدلالين وبـ 0% عمولة عالبائع.',
+    cta: 'اطلب تقييم التنازل أو المراوس',
+    href: '/opportunities',
+  },
+];
 
-function formatRentPrice(item: FeaturedRental) {
-  if (item.currency === 'USD') {
-    return `$${Number(item.price).toLocaleString()} / شهرياً`;
-  }
-  const n = Number(item.price);
-  return n < 10000 ? `${n.toLocaleString()} مليون د.ع / شهرياً` : `${n.toLocaleString()} د.ع / شهرياً`;
-}
+const FREE_TOOLS = [
+  {
+    icon: '',
+    title: 'خريطة إيجارات البصرة الحية',
+    tag: 'مجاني 100%',
+    desc: 'أسعار حقيقية ومعلنة مباشرة على شوارع البصرة بدون كلمة السعر عالخاص.',
+    href: '/explore',
+  },
+  {
+    icon: '',
+    title: 'شبكة الثقة (فحص السند والسعر)',
+    tag: 'فحص أولي مجاني',
+    desc: 'ارفع صورة السند وأدخل السعر لتعرف مؤشر الخطورة (Risk Score) قبل دفع العربون.',
+    href: '/verify',
+  },
+  {
+    icon: '',
+    title: 'مؤشر أسعار البصرة 2026',
+    tag: 'نتيجة بـ 30 ثانية',
+    desc: 'اعرف النطاق السعري العادل لبيتك أو شقتك حسب المنطقة ونوع السند ومتوسط الإيجار.',
+    href: '/ai-advisor',
+  },
+  {
+    icon: '',
+    title: '3 عروض شركات تشطيب وطاقة',
+    tag: '0% عمولة عالبيت',
+    desc: 'تشطيب طاقة شمسية لصيف الـ 52 سبالت مطابخ وإيزوكام من شركات موثقة بالبصرة.',
+    href: '/services',
+  },
+];
 
-export default function Home() {
-  // أحدث شقق الإيجار في البصرة مباشرة على الواجهة الرئيسية (أسلوب صاحبندان)
-  const [featuredRentals, setFeaturedRentals] = useState<FeaturedRental[]>([]);
-
-  // نافذة التنازل السريع عن شقق الأقساط
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [originalPrice, setOriginalPrice] = useState<string>('150');
-  const [paidAmount, setPaidAmount] = useState<string>('40');
-  const [exitMode, setExitMode] = useState<'instant' | 'fast_profit'>('instant');
-  const [desiredProfit, setDesiredProfit] = useState<string>('10');
-  const [financingType, setFinancingType] = useState<'developer' | 'bank'>('developer');
-  const [phone, setPhone] = useState('');
-  const [compound, setCompound] = useState('');
-  const [isExpat, setIsExpat] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitSuccess, setSubmitSuccess] = useState(false);
+export default function HomePage() {
+  const [listings, setListings] = useState<MarketListing[]>([]);
 
   useEffect(() => {
-    const loadRentals = async () => {
-      const { data } = await supabase
-        .from('market_listings')
-        .select('id,title,district,area_sqm,rooms,price,currency,price_period,image_url,is_vip,condition')
-        .eq('status', 'active')
-        .eq('listing_type', 'rent')
-        .order('is_vip', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(4);
-
-      if (data) setFeaturedRentals(data as FeaturedRental[]);
+    let active = true;
+    supabase
+      .from('market_listings')
+      .select('id,title,listing_type,district,property_category,area_sqm,rooms,price,currency,price_period,image_url,is_vip')
+      .eq('status', 'active')
+      .order('is_vip', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(6)
+      .then(({ data }) => {
+        if (active && data) setListings(data as MarketListing[]);
+      });
+    return () => {
+      active = false;
     };
-    loadRentals();
   }, []);
 
-  const numOriginal = parseFloat(originalPrice) || 0;
-  const numPaid = parseFloat(paidAmount) || 0;
-  const numProfit = exitMode === 'fast_profit' ? parseFloat(desiredProfit) || 0 : 0;
-  const cancellationPenalty = +(numOriginal * 0.15).toFixed(1);
-  const sellerCashReturn = +(numPaid + numProfit).toFixed(1);
-  const remainingInstallments = Math.max(0, +(numOriginal - numPaid).toFixed(1));
+  const waVoiceUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+    'السلام عليكم فريق عقار مخرج بالبصرة أريد استشارة سريعة حول عقار/خدمة:'
+  )}`;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) setFile(e.target.files[0]);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    let uploadedFileUrl = null;
-
-    if (file) {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from('documents').upload(fileName, file);
-      if (!uploadError) {
-        const { data: publicUrlData } = supabase.storage.from('documents').getPublicUrl(fileName);
-        uploadedFileUrl = publicUrlData.publicUrl;
-      }
+  const formatPrice = (item: MarketListing) => {
+    const val = Number(item.price || 0);
+    if (item.currency === 'USD') {
+      return `$${val.toLocaleString('en-US')}${item.listing_type === 'rent' ? ' / شهر' : ''}`;
     }
-
-    const financingLabel = financingType === 'developer' ? 'أقساط شركة المجمع' : 'قرض عقاري / مصرفي';
-    const exitLabel = exitMode === 'instant' ? 'تنازل بنفس سعر الشركة (بدون زيادة)' : 'بيع سريع أقل من سعر الشركة اليوم';
-    const compoundWithDetails = `${compound} (${financingLabel} - ${exitLabel})`;
-
-    const { error } = await supabase.from('leads').insert([
-      {
-        phone_number: phone,
-        compound_name: compoundWithDetails,
-        original_price: numOriginal ? (numOriginal + numProfit) * 1_000_000 : null,
-        paid_amount: sellerCashReturn ? sellerCashReturn * 1_000_000 : null,
-        requires_expat_service: isExpat,
-        contract_image_url: uploadedFileUrl,
-      },
-    ]);
-
-    if (!error) {
-      await notifyLead({
-        category: '⚡ طلب تنازل عن شقة أقساط (البصرة)',
-        summary: `المجمع: ${compoundWithDetails} | المطلوب كاش: ${sellerCashReturn} مليون د.ع`,
-        extra: `خارج العراق: ${isExpat ? 'نعم' : 'لا'}`,
-        phone,
-      });
+    if (val >= 1000000) {
+      return `${(val / 1000000).toFixed(val % 1000000 === 0 ? 0 : 1)} مليون د.ع`;
     }
-
-    setIsSubmitting(false);
-    if (!error) {
-      setSubmitSuccess(true);
-      const whatsappMsg = encodeURIComponent(
-        `مرحباً عقار مخرج، قدمت طلب تنازل عن شقتي في ${compound} (${financingLabel} - ${exitLabel}) - سعر العقد: ${numOriginal} مليون، المطلوب كاش: ${sellerCashReturn} مليون.`
-      );
-      setTimeout(() => {
-        window.open(`https://wa.me/${ADMIN_WHATSAPP}?text=${whatsappMsg}`, '_blank');
-        setIsModalOpen(false);
-        setSubmitSuccess(false);
-        setFile(null);
-      }, 1500);
-    } else {
-      alert('صار خطأ تقني بسيط، حاول مرة ثانية.');
-    }
+    return `${val.toLocaleString('en-US')} د.ع${item.listing_type === 'rent' ? ' / شهر' : ''}`;
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-emerald-200" dir="rtl">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <Navbar />
 
-      {/* زر الواتساب العائم */}
-      <a
-        href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent('مرحباً عقار مخرج، عندي استفسار بخصوص البصرة.')}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-5 left-5 bg-slate-900/95 backdrop-blur-md text-white rounded-full flex items-center gap-2.5 px-4 py-3 shadow-2xl hover:bg-emerald-700 transition-all z-40 border border-emerald-500/40"
-      >
-        <span className="text-xl">💬</span>
-        <span className="hidden sm:inline text-xs font-extrabold">راسلنا عالواتساب</span>
-      </a>
+      {/* 1) HERO SECTION WITH ORIGINAL hero-iraq.jpg */}
+      <section className="relative overflow-hidden bg-slate-950 text-white">
+        <img
+          src="/images/hero-iraq.jpg"
+          alt="عقارات ومجمعات البصرة والعراق"
+          className="absolute inset-0 w-full h-full object-cover opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/75 to-slate-950" />
 
-      {/* نافذة التنازل السريع عن شقق الأقساط */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 w-full max-w-lg relative max-h-[92vh] overflow-y-auto border border-slate-100">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-5 left-5 text-slate-500 hover:text-slate-900 text-lg font-bold bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center"
-            >
-              ✕
-            </button>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900 text-center mt-1">
-              تنازل عن شقتك الأقساط بدون خسارة الفسخ
-            </h3>
-            <p className="text-center text-slate-500 text-xs sm:text-sm mt-1 mb-5">
-              نعرضها بسرية تامة (بدون نشر رقمك) وبـ 0% عمولة على البائع
-            </p>
-
-            {submitSuccess ? (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl text-center font-bold">
-                🎉 استلمنا طلبك بنجاح!
-                <span className="text-xs font-medium mt-2 block">جاري تحويلك للواتساب حتى نكمل التفاصيل وياك...</span>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="bg-slate-900 text-white p-4 rounded-2xl space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setExitMode('instant')}
-                      className={`py-2 px-2 rounded-xl text-[11px] font-extrabold ${
-                        exitMode === 'instant' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      بنفس سعر الشركة (بدون زيادة)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setExitMode('fast_profit')}
-                      className={`py-2 px-2 rounded-xl text-[11px] font-extrabold ${
-                        exitMode === 'fast_profit' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      بربح بسيط أقل من السوق
-                    </button>
-                  </div>
-
-                  <div className={`grid ${exitMode === 'fast_profit' ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
-                    <div>
-                      <label className="block text-[10px] text-slate-300 font-bold mb-1">سعر العقد (مليون)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={originalPrice}
-                        onChange={(e) => setOriginalPrice(e.target.value)}
-                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-bold text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] text-slate-300 font-bold mb-1">الواصل (مليون)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={paidAmount}
-                        onChange={(e) => setPaidAmount(e.target.value)}
-                        className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-white font-bold text-sm"
-                      />
-                    </div>
-                    {exitMode === 'fast_profit' && (
-                      <div>
-                        <label className="block text-[10px] text-emerald-300 font-bold mb-1">الزيادة (مليون)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={desiredProfit}
-                          onChange={(e) => setDesiredProfit(e.target.value)}
-                          className="w-full bg-slate-800 border border-emerald-500/50 rounded-lg px-2.5 py-2 text-emerald-300 font-bold text-sm"
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-800">
-                    <span className="text-red-300 font-bold">لو فسخت ويه الشركة تخسر: ~{cancellationPenalty} مليون</span>
-                    <span className="text-emerald-400 font-black">تستلم كاش: {sellerCashReturn} مليون</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    والمتبقي بذمة المشتري للشركة: {remainingInstallments} مليون د.ع
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFinancingType('developer')}
-                    className={`p-2.5 rounded-xl text-xs font-bold border ${
-                      financingType === 'developer'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    أقساط ويه الشركة
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFinancingType('bank')}
-                    className={`p-2.5 rounded-xl text-xs font-bold border ${
-                      financingType === 'bank'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-slate-50 text-slate-700 border-slate-200'
-                    }`}
-                  >
-                    قرض مصرفي / مبادرة
-                  </button>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-700 mb-1">اسم المجمع بالبصرة</label>
-                  <input
-                    required
-                    type="text"
-                    value={compound}
-                    onChange={(e) => setCompound(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm font-medium outline-none focus:border-emerald-600"
-                    placeholder="مثال: مجمع الأمل، الجوهرة، عين البصرة، الرفاه"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-700 mb-1">رقم الواتساب</label>
-                  <input
-                    required
-                    type="tel"
-                    dir="ltr"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm text-left font-bold outline-none focus:border-emerald-600"
-                    placeholder="077... أو +964..."
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-700 mb-1">صورة العقد أو الوصل (اختياري حالياً)</label>
-                  <div className="relative border-2 border-dashed border-slate-300 rounded-xl p-3 hover:bg-slate-50 text-center">
-                    <input
-                      type="file"
-                      accept="image/*,.pdf"
-                      onChange={handleFileChange}
-                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    />
-                    <span className="text-xs font-bold text-slate-600">
-                      {file ? `✓ ${file.name}` : '📁 اضغط لرفع صورة العقد أو الوصل'}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5 bg-blue-50/70 p-3 rounded-xl border border-blue-100">
-                  <input
-                    type="checkbox"
-                    id="expat"
-                    checked={isExpat}
-                    onChange={(e) => setIsExpat(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-600"
-                  />
-                  <label htmlFor="expat" className="text-xs font-bold text-slate-700 cursor-pointer">
-                    أني خارج العراق وأحتاج متابعة خاصة
-                  </label>
-                </div>
-                <button
-                  disabled={isSubmitting}
-                  type="submit"
-                  className="w-full bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-sm py-3.5 rounded-xl transition-all shadow-lg"
-                >
-                  {isSubmitting ? 'جاري إرسال طلبك...' : 'دز الطلب وكمل عالواتساب ←'}
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* القسم الأول الصافي: 4 خيارات واضحة مباشرة */}
-      <section className="relative py-14 sm:py-20 overflow-hidden text-white bg-slate-950">
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="/images/hero-iraq.jpg"
-            alt="عقارات وإيجارات البصرة"
-            fill
-            sizes="100vw"
-            className="object-cover object-center opacity-35"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/90 via-slate-950/85 to-slate-950" />
-        </div>
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
-            <span className="inline-block px-4 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-extrabold border border-emerald-400/30">
-              أول خريطة ذكية لإيجارات وعقارات وشركات البصرة
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-black leading-tight">
-              لا تنغش بإيجار أو سعر بيت أو مقاول..{' '}
-              <span className="text-emerald-400">كل شي واضح بالبصرة على الخريطة</span>
-            </h1>
-            <p className="text-slate-300 text-sm sm:text-lg font-medium">
-              اختر شنو تحتاج اليوم — كل خدماتنا مجانية لصاحب البيت والمستأجر:
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* 1. إيجارات البصرة على الخريطة (طريقة صاحبندان) */}
-            <Link
-              href="/explore"
-              className="bg-white text-slate-900 p-7 rounded-3xl shadow-2xl transition-all hover:-translate-y-1 flex flex-col justify-between border-2 border-emerald-500 relative group"
-            >
-              <span className="absolute top-5 left-5 bg-emerald-100 text-emerald-800 text-[11px] font-black px-3 py-1 rounded-full">
-                بأسعار معلنة بدون «عالخاص»
-              </span>
-              <div>
-                <div className="text-4xl mb-3">🗺️</div>
-                <h2 className="text-2xl font-black mb-2 group-hover:text-emerald-600 transition-colors">
-                  خريطة إيجارات وعقارات البصرة
-                </h2>
-                <p className="text-slate-600 text-sm leading-relaxed mb-5">
-                  شقق مفروشة VIP لمهندسي الشركات النفطية، شقق عائلية، وبيوت للبيع موزعة مباشرة على شوارع وأحياء البصرة الحقيقية.
-                </p>
-              </div>
-              <span className="font-black text-sm text-emerald-700">
-                افتح خريطة الإيجارات والبيع الآن ←
-              </span>
-            </Link>
-
-            {/* 2. شركات التشطيب والطاقة */}
-            <Link
-              href="/services"
-              className="bg-emerald-600 hover:bg-emerald-500 text-white p-7 rounded-3xl shadow-2xl transition-all hover:-translate-y-1 flex flex-col justify-between border border-emerald-400/40 relative"
-            >
-              <span className="absolute top-5 left-5 bg-slate-950/80 text-emerald-300 text-[11px] font-black px-3 py-1 rounded-full">
-                3 عروض أسعار مجاناً
-              </span>
-              <div>
-                <div className="text-4xl mb-3">🛠️</div>
-                <h2 className="text-2xl font-black mb-2">شركات تشطيب، طاقة شمسية، وتبريد</h2>
-                <p className="text-emerald-50 text-sm leading-relaxed mb-5">
-                  احسب تكلفة ترميم شقتك لتأجيرها بضعف السعر، أو منظومة الطاقة الشمسية والسبالت — وخلي 3 شركات بالبصرة يتنافسون لخدمتك.
-                </p>
-              </div>
-              <span className="font-black text-sm bg-slate-950/30 self-start px-4 py-2 rounded-xl">
-                احسب التكلفة واطلب عروضك ←
-              </span>
-            </Link>
-
-            {/* 3. معرفة السعر الحقيقي */}
-            <Link
-              href="/ai-advisor"
-              className="bg-white text-slate-900 p-7 rounded-3xl shadow-xl transition-all hover:-translate-y-1 flex flex-col justify-between border border-slate-200 group"
-            >
-              <div>
-                <div className="text-4xl mb-3">📊</div>
-                <h2 className="text-2xl font-black mb-2 group-hover:text-emerald-600 transition-colors">
-                  بيش ينباع أو يتأجّر بيتي اليوم بالبصرة؟
-                </h2>
-                <p className="text-slate-600 text-sm leading-relaxed mb-5">
-                  اعرف النطاق السعري العادل حسب منطقتك ونوع السند (طابو صرف، عقد مجمع، أو زراعي) ومتوسط الإيجار الشهري بـ 30 ثانية.
-                </p>
-              </div>
-              <span className="font-extrabold text-sm text-emerald-700">
-                احسب سعر عقارك مجاناً ←
-              </span>
-            </Link>
-
-            {/* 4. المراوس أو التنازل عن الأقساط */}
-            <div className="bg-slate-900 text-white p-7 rounded-3xl shadow-xl border border-slate-700 flex flex-col justify-between">
-              <div>
-                <div className="text-4xl mb-3">🔄</div>
-                <h2 className="text-2xl font-black mb-2">أريد أراوس عقاري أو أتنازل عن أقساطي</h2>
-                <p className="text-slate-300 text-sm leading-relaxed mb-5">
-                  راوس بيتك أو شقتك أو سيارتك بسرية تامة، أو تنازل عن شقتك الأقساط بنفس سعر الشركة بدون غرامة فسخ و0% عمولة عالبائع.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                <Link
-                  href="/swap"
-                  className="flex-1 text-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-colors"
-                >
-                  قدّم طلب مراوس
-                </Link>
-                <button
-                  onClick={() => setIsModalOpen(true)}
-                  className="flex-1 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition-colors"
-                >
-                  تنازل عن أقساطك
-                </button>
-              </div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold mb-6">
+              <span> المرجع الجريء للحقيقة والأمان العقاري  ننطلق من البصرة إلى العراق والخليج</span>
             </div>
+
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight mb-6">
+              لا تنغش <span className="text-amber-400">بسعر</span>.. ولا <span className="text-emerald-400">بسند</span>.. ولا <span className="text-amber-400">بمقاول</span>!
+            </h1>
+
+            <p className="text-slate-200 text-base sm:text-xl leading-relaxed mb-8 max-w-2xl">
+              أول منصة عراقية تفضح الأرقام الحقيقية وتضع مصلحتك قبل الدلال والمطور:
+              خريطة إيجارات واضحة بدون السعر عالخاص فحص السند قبل العربون عبر <strong className="text-white">شبكة الثقة</strong> وحلول النخبة للأقساط الآمنة والشركات.
+            </p>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/verify"
+                className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-6 py-4 rounded-2xl text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition"
+              >
+                 افحص السند والسعر قبل العربون (مجانا)
+              </Link>
+              <Link
+                href="/explore"
+                className="bg-white hover:bg-slate-100 text-slate-950 font-black px-6 py-4 rounded-2xl text-sm sm:text-base shadow-lg transition"
+              >
+                 تصفح خريطة إيجارات البصرة
+              </Link>
+              <a
+                href={waVoiceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white/10 hover:bg-white/20 border border-white/25 text-white font-extrabold px-5 py-4 rounded-2xl text-sm sm:text-base backdrop-blur-sm transition"
+              >
+                 دز بصمة صوتية بالواتساب
+              </a>
+            </div>
+          </div>
+
+          {/* 4 TRUST METRICS */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-12">
+            {[
+              { k: 'بدون عالخاص', v: 'أسعار حقيقية معلنة عالخريطة' },
+              { k: 'شبكة الثقة ', v: 'فحص أولي وتقرير أمان قبل العربون' },
+              { k: '3 عروض مجانا', v: 'شركات تشطيب وطاقة موثقة بالبصرة' },
+              { k: 'خصوصية 100%', v: 'بيع صامت ومراوس بدون إزعاج الدلالين' },
+            ].map((stat) => (
+              <div
+                key={stat.k}
+                className="bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl p-4"
+              >
+                <div className="text-amber-400 font-black text-base sm:text-lg">{stat.k}</div>
+                <div className="text-slate-300 text-xs sm:text-sm mt-1">{stat.v}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* القسم الثاني: واجهة إيجارات البصرة الحية (أسلوب صاحبندان — تسويق واضح للمستأجر والمالك) */}
-      <section className="py-16 bg-white border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-            <div>
-              <span className="inline-block bg-amber-100 text-amber-900 text-xs font-black px-3 py-1 rounded-full mb-2">
-                🔑 سوق إيجارات البصرة (الشركات النفطية والمجمعات والعوائل)
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-black text-slate-900">
-                أحدث الشقق للإيجار بالبصرة — بأسعار واضحة
-              </h2>
-              <p className="text-slate-600 text-sm mt-1 font-medium">
-                تصفح الأسعار والمناطق مباشرة على الخريطة بدون دوخة الجروبات، أو اعرض شقتك للإيجار مجاناً.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
+      {/* 2) FREE TOOLS FOR CITIZENS (THE GROWTH ENGINE) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <span className="text-emerald-700 font-black text-xs uppercase tracking-wider bg-emerald-100 px-3 py-1 rounded-full">
+              مجاني 100% للأفراد والعوائل
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
+              أدواتك الذكية قبل أن تدفع دينارا واحدا
+            </h2>
+          </div>
+          <Link href="/pricing" className="text-sm font-extrabold text-emerald-700 hover:underline">
+            قارن بين المجاني وباقات PRO وVIP 
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {FREE_TOOLS.map((tool) => (
+            <Link
+              key={tool.href}
+              href={tool.href}
+              className="group bg-white rounded-3xl p-6 border border-slate-200 hover:border-emerald-400 hover:shadow-xl transition flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-3xl">{tool.icon}</span>
+                  <span className="text-[11px] font-black bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">
+                    {tool.tag}
+                  </span>
+                </div>
+                <h3 className="text-lg font-black text-slate-900 group-hover:text-emerald-700 transition mb-2">
+                  {tool.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{tool.desc}</p>
+              </div>
+              <div className="mt-5 text-xs font-black text-emerald-700 group-hover:translate-x-[-4px] transition">
+                ابدأ الآن مجانا 
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 3) LIVE BASRA LISTINGS PREVIEW */}
+      {listings.length > 0 && (
+        <section className="bg-white border-y border-slate-200 py-14">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <span className="text-amber-700 font-black text-xs bg-amber-100 px-3 py-1 rounded-full">
+                  خريطة البصرة الحية 
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
+                  أحدث الشقق والعقارات بأسعار معلنة وواضحة
+                </h2>
+              </div>
               <Link
                 href="/explore"
-                className="bg-slate-900 hover:bg-emerald-600 text-white font-extrabold px-5 py-3 rounded-xl text-xs sm:text-sm transition-colors"
+                className="inline-flex items-center justify-center bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm px-5 py-3 rounded-xl transition"
               >
-                🗺️ شوف الكل عالخريطة
-              </Link>
-              <Link
-                href="/add"
-                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black px-5 py-3 rounded-xl text-xs sm:text-sm transition-colors"
-              >
-                ★ أجّر شقتك أسرع (دبوس VIP)
+                افتح الخريطة التفاعلية الكاملة 
               </Link>
             </div>
-          </div>
 
-          {featuredRentals.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-              {featuredRentals.map((item) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {listings.map((item) => (
                 <Link
                   key={item.id}
                   href="/explore"
-                  className={`rounded-3xl overflow-hidden bg-slate-50 border-2 transition-all hover:-translate-y-1 hover:shadow-xl flex flex-col ${
-                    item.is_vip ? 'border-amber-400 shadow-md' : 'border-slate-200'
-                  }`}
+                  className="group bg-slate-50 rounded-3xl overflow-hidden border border-slate-200 hover:border-emerald-400 hover:shadow-lg transition"
                 >
-                  <div className="relative h-44 w-full bg-slate-200">
+                  <div className="relative h-48 overflow-hidden bg-slate-200">
                     <img
-                      src={item.image_url || FALLBACK_RENT_IMG}
+                      src={item.image_url || '/images/hero-iraq.jpg'}
                       alt={item.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />
-                    {item.is_vip && (
-                      <span className="absolute top-3 right-3 bg-amber-500 text-white text-[11px] font-black px-2.5 py-1 rounded-full shadow">
-                        ★ VIP مميز
+                    <div className="absolute top-3 right-3 flex gap-1.5">
+                      {item.is_vip && (
+                        <span className="bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full shadow">
+                           VIP مثبت
+                        </span>
+                      )}
+                      <span className="bg-slate-900/85 text-white text-xs font-bold px-3 py-1 rounded-full">
+                        {item.district}
                       </span>
-                    )}
-                    <span className="absolute bottom-3 right-3 bg-slate-950/85 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">
-                      📍 {item.district}
-                    </span>
-                  </div>
-                  <div className="p-4 flex flex-col flex-1 justify-between">
-                    <div>
-                      <h3 className="font-extrabold text-slate-900 text-sm line-clamp-2 mb-1">{item.title}</h3>
-                      <p className="text-xs text-slate-500 font-semibold">
-                        {item.area_sqm ? `${item.area_sqm}م²` : ''}{item.rooms ? ` • ${item.rooms} غرف` : ''}
-                      </p>
                     </div>
-                    <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between">
-                      <span className="text-sm font-black text-emerald-700">{formatRentPrice(item)}</span>
-                      <span className="text-[11px] font-extrabold text-slate-500">عالخريطة ←</span>
+                  </div>
+                  <div className="p-5">
+                    <div className="text-emerald-700 font-black text-xl mb-1">
+                      {formatPrice(item)}
+                    </div>
+                    <h3 className="font-extrabold text-slate-900 text-base line-clamp-1 mb-2">
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center gap-3 text-xs font-bold text-slate-500">
+                      <span> {item.area_sqm} م</span>
+                      <span></span>
+                      <span> {item.rooms} غرف</span>
+                      <span></span>
+                      <span>{item.property_category}</span>
                     </div>
                   </div>
                 </Link>
               ))}
             </div>
-          )}
+          </div>
+        </section>
+      )}
 
-          {/* دعوة مباشرة لأصحاب الشقق المؤجرة في البصرة (الربح الفوري من الدبوس الذهبي + التجديد) */}
-          <div className="bg-gradient-to-l from-slate-900 to-slate-800 text-white rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div className="space-y-1.5 text-center lg:text-right">
-              <h3 className="text-xl sm:text-2xl font-black">
-                عندك شقة للإيجار بالبصرة وتريد مستأجرين جادّين من الشركات والعوائل؟
-              </h3>
-              <p className="text-slate-300 text-xs sm:text-sm">
-                انشرها مجاناً بدقيقة، أو ثبّتها <strong>بدبوس ذهبي VIP</strong> بأعلى الخريطة بـ 20 ألف د.ع شهرياً. وإذا شقتك قديمة، احسب تكلفة تجديدها وضاعف إيجارها الشهري!
-              </p>
+      {/* 4) THREE RESTORED ORIGINAL VISUAL CARDS (BUYER / SELLER / VIP PRO) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="text-slate-700 font-black text-xs bg-slate-200 px-3 py-1 rounded-full">
+            حلول ذكية لكل أطراف السوق العراقي
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-black text-slate-900 mt-3">
+            مسارات مصممة لثقافة البصرة.. ومبنية للتوسع بالخليج
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7">
+          {/* BUYER CARD -> buyer-iraq.jpg */}
+          <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition flex flex-col">
+            <div className="relative h-56 overflow-hidden">
+              <img
+                src="/images/buyer-iraq.jpg"
+                alt="للمشتري والمستأجر والمغترب في العراق"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+              <div className="absolute bottom-4 right-4 left-4 text-white">
+                <span className="text-xs font-black bg-emerald-500 text-slate-950 px-2.5 py-1 rounded-full">
+                  للمشتري والمستأجر والمغترب
+                </span>
+                <h3 className="text-xl font-black mt-2">اشتر واستأجر بأمان كامل</h3>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-center gap-3 shrink-0">
+            <div className="p-6 flex-1 flex flex-col justify-between">
+              <ul className="space-y-2.5 text-sm text-slate-700 font-medium mb-6">
+                <li> <strong>تقرير الأمان قبل العربون:</strong> كشف موقعي مصور + تدقيق سند قانوني.</li>
+                <li> <strong>شقق مفروشة VIP:</strong> جاهزة لمهندسي الشركات النفطية والعوائل بأسعار واضحة.</li>
+                <li> <strong>كشف للمغتربين:</strong> فيديو ميداني كامل للبيت والشارع قبل ما تحول دولار.</li>
+                <li> <strong>فرص التنازل:</strong> شقق أقساط أقل من سعر الشركة المطورة اليوم.</li>
+              </ul>
+              <Link
+                href="/verify"
+                className="block text-center bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 rounded-2xl text-sm transition"
+              >
+                ابدأ بفحص أمان العقار 
+              </Link>
+            </div>
+          </div>
+
+          {/* SELLER CARD -> seller-iraq.jpg */}
+          <div className="bg-white rounded-3xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition flex flex-col">
+            <div className="relative h-56 overflow-hidden">
+              <img
+                src="/images/seller-iraq.jpg"
+                alt="لصاحب العقار والبائع في البصرة"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+              <div className="absolute bottom-4 right-4 left-4 text-white">
+                <span className="text-xs font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-full">
+                  لصاحب العقار والبائع
+                </span>
+                <h3 className="text-xl font-black mt-2">بع وأجر وراوس بخصوصية تامة</h3>
+              </div>
+            </div>
+            <div className="p-6 flex-1 flex flex-col justify-between">
+              <ul className="space-y-2.5 text-sm text-slate-700 font-medium mb-6">
+                <li> <strong>البيع الصامت (0% عمولة):</strong> بيع أو تنازل بدون نشر رقمك للفضوليين.</li>
+                <li> <strong>الأقساط الآمنة بين الأفراد:</strong> حول بيتك الكاش إلى بيع بالتقسيط محمي قانونيا.</li>
+                <li> <strong>المراوس الذكي:</strong> بدل شقتك أو بيتك أو سيارتك بسرية ومطابقة ذكية.</li>
+                <li> <strong>جهزها وأجرها:</strong> جدد شقتك القديمة عبر شركاتنا وضاعف إيجارها للشركات.</li>
+              </ul>
               <Link
                 href="/add"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-6 py-3.5 rounded-xl text-sm transition-colors"
+                className="block text-center bg-slate-900 hover:bg-slate-800 text-white font-black py-3.5 rounded-2xl text-sm transition"
               >
-                + اعرض شقتك للإيجار مجاناً
+                اعرض عقارك أو شقتك مجانا 
               </Link>
+            </div>
+          </div>
+
+          {/* VIP & PRO CARD -> vip-iraq.jpg */}
+          <div className="bg-slate-950 text-white rounded-3xl overflow-hidden border border-amber-500/40 shadow-xl flex flex-col">
+            <div className="relative h-56 overflow-hidden">
+              <img
+                src="/images/vip-iraq.jpg"
+                alt="نادي النخبة والمكاتب والشركات"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+              <div className="absolute bottom-4 right-4 left-4">
+                <span className="text-xs font-black bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 px-2.5 py-1 rounded-full">
+                  PRO & VIP ELITE
+                </span>
+                <h3 className="text-xl font-black mt-2">للمكاتب الشركات ومستثمري الكاش</h3>
+              </div>
+            </div>
+            <div className="p-6 flex-1 flex flex-col justify-between">
+              <ul className="space-y-2.5 text-sm text-slate-200 font-medium mb-6">
+                <li> <strong>شبكة المكاتب السرية (Blind MLS):</strong> طابق طلباتك مع مكاتب البصرة بحفظ عمولة 50/50.</li>
+                <li> <strong>غرفة اللقطات (مزاد 72 ساعة):</strong> اقتنص عقارات أقل من السوق بـ 1520% كاش.</li>
+                <li> <strong>أفواج الشراء الجماعي:</strong> خصم جملة حصري 1215% من المطورين.</li>
+                <li> <strong>سكن الشركات الأجنبية (B2B):</strong> عقود رسمية وفواتير لشركات النفط والفاو.</li>
+              </ul>
               <Link
-                href="/services"
-                className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold px-5 py-3.5 rounded-xl text-sm transition-colors"
+                href="/pricing"
+                className="block text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-3.5 rounded-2xl text-sm transition"
               >
-                جدّد شقتك وضاعف الإيجار
+                استكشف باقات PRO وVIP Elite 
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* القسم الثالث: للشركات والمغتربين */}
-      <section className="py-14 bg-slate-50">
-        <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-3xl p-7 shadow-sm border border-slate-200 flex flex-col justify-between">
-            <div>
-              <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full mb-3">
-                لشركات التشطيب، الطاقة الشمسية، التبريد والمطابخ بالبصرة
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">
-                تريد زبائن جاهزين للشغل بالبصرة؟
-              </h3>
-              <p className="text-slate-600 text-sm leading-relaxed mb-5">
-                سجّل شركتك أو مكتبك الهندسي ويانا واستلم أول زبونين جادّين مجاناً للتجربة قبل ما تدفع أي شي.
-              </p>
-            </div>
-            <Link
-              href="/b2b"
-              className="inline-block text-center bg-slate-900 hover:bg-emerald-600 text-white font-extrabold py-3 px-6 rounded-xl text-sm transition-colors"
-            >
-              سجّل شركتك مجاناً الآن ←
-            </Link>
+      {/* 5) BOLD INVESTIGATIVE TRUTH SECTION */}
+      <section className="bg-slate-900 text-white py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mb-10">
+            <span className="text-amber-400 font-black text-xs uppercase tracking-wider bg-amber-400/10 border border-amber-400/30 px-3 py-1 rounded-full">
+              تقارير الحقيقة  بلا مجاملة 
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black mt-3">
+              أرقام حقيقية لا يخبرك بها الدلال ولا إعلان المطور
+            </h2>
+            <p className="text-slate-300 mt-3 text-sm sm:text-base">
+              نحن لا نبيعك وعودا وردية نحسب لك الفرق الفعلي بالأرقام حتى تحمي تعبك وتأخذ قرارك بعين مفتوحة.
+            </p>
           </div>
 
-          <div className="bg-slate-900 text-white rounded-3xl p-7 shadow-lg border border-slate-800 flex flex-col justify-between">
-            <div>
-              <span className="inline-block bg-amber-500/20 text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full mb-3">
-                للعراقيين المغتربين خارج البلد
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black mb-2">
-                تريد تشتري أو ترمّم بيت بالبصرة وأنت بالخارج؟
-              </h3>
-              <p className="text-slate-300 text-sm leading-relaxed mb-5">
-                لا تشتري على الصور بس. نوفرلك كشف موقعي مصوّر بفيديو كامل وواضح للعقار قبل ما تحوّل أي مبلغ.
-              </p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {TRUTH_REPORTS.map((rep) => (
+              <div
+                key={rep.title}
+                className="bg-slate-800/80 border border-slate-700 rounded-3xl p-6 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-extrabold text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full">
+                      {rep.badge}
+                    </span>
+                    <span className="text-amber-400 font-black text-lg">{rep.stat}</span>
+                  </div>
+                  <h3 className="text-lg font-black leading-snug mb-3">{rep.title}</h3>
+                  <p className="text-sm text-slate-300 leading-relaxed mb-6">{rep.desc}</p>
+                </div>
+                <Link
+                  href={rep.href}
+                  className="inline-flex items-center justify-center bg-white/10 hover:bg-emerald-500 hover:text-slate-950 text-white font-extrabold text-sm py-3 px-4 rounded-xl transition"
+                >
+                  {rep.cta} 
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6) SAAS PRICING BANNER */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="bg-gradient-to-l from-emerald-700 via-emerald-800 to-slate-950 rounded-3xl p-8 sm:p-12 text-white shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+          <div className="max-w-2xl">
+            <span className="inline-block bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full mb-3">
+              نظام الباقات والعضويات  زين كاش
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black leading-tight">
+              مجاني للمواطن.. وأدوات ربح مضاعفة للمكاتب والشركات والمستثمرين
+            </h2>
+            <p className="text-emerald-100 mt-3 text-sm sm:text-base">
+              ابدأ مجانا اليوم أو فعل دبوس VIP بـ 20 ألف دينار أو اشترك بباقة PRO وVIP Elite بخصم 25% للاشتراك السنوي.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0">
+            <Link
+              href="/pricing"
+              className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-7 py-4 rounded-2xl text-base shadow-lg transition"
+            >
+              شاهد الباقات والأسعار 
+            </Link>
             <a
-              href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent('مرحباً عقار مخرج، أني خارج العراق وأريد تفاصيل خدمة الكشف الموقعي المصور بالبصرة.')}`}
+              href={waVoiceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block text-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 px-6 rounded-xl text-sm transition-colors"
+              className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-extrabold px-6 py-4 rounded-2xl text-base transition"
             >
-              اطلب الكشف الموقعي عالواتساب ←
+              تواصل واتساب مباشر
             </a>
           </div>
         </div>
       </section>
 
-      {/* الفوتر */}
-      <footer className="bg-slate-900 text-slate-400 py-12">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="relative w-32 h-12 bg-white/95 px-3 py-1.5 rounded-xl overflow-hidden">
-              <Image src="/logo.png" alt="عقار مخرج" fill sizes="128px" className="object-contain p-1" />
+      {/* FOOTER */}
+      <footer className="bg-slate-950 text-slate-400 border-t border-slate-800 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+            <div className="md:col-span-2">
+              <div className="text-white font-black text-xl mb-2">
+                عقار <span className="text-emerald-400">مخرج</span>  البصرة 
+              </div>
+              <p className="text-sm leading-relaxed max-w-md">
+                المرجع الجريء للحقيقة والأمان العقاري في البصرة والعراق. نبني الثقة بالشفافية المطلقة فحص السند قبل العربون وتمكين المكاتب والشركات الموثقة.
+              </p>
             </div>
-            <div className="text-xs leading-relaxed">
-              <p className="text-white font-bold">عقار مَخْرَج — البصرة، العراق</p>
-              <p dir="ltr" className="text-right">+964 772 639 4755 • info@aqarmakhraj.com</p>
+            <div>
+              <div className="text-white font-extrabold text-sm mb-3">الأدوات والمنصة</div>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/explore" className="hover:text-emerald-400">خريطة إيجارات البصرة</Link></li>
+                <li><Link href="/verify" className="hover:text-emerald-400">شبكة الثقة (فحص السند)</Link></li>
+                <li><Link href="/ai-advisor" className="hover:text-emerald-400">مؤشر أسعار البصرة 2026</Link></li>
+                <li><Link href="/services" className="hover:text-emerald-400">شركات التشطيب والطاقة</Link></li>
+              </ul>
+            </div>
+            <div>
+              <div className="text-white font-extrabold text-sm mb-3">الأعمال والقانونية</div>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/pricing" className="hover:text-emerald-400">الباقات والأسعار (SaaS)</Link></li>
+                <li><Link href="/swap" className="hover:text-emerald-400">المراوس الذكي السري</Link></li>
+                <li><Link href="/opportunities" className="hover:text-emerald-400">فرص التنازل والأقساط</Link></li>
+                <li><Link href="/b2b" className="hover:text-emerald-400">بوابة المطورين والشركات</Link></li>
+                <li><Link href="/privacy" className="hover:text-emerald-400">الخصوصية</Link>  <Link href="/terms" className="hover:text-emerald-400">الشروط</Link></li>
+              </ul>
             </div>
           </div>
-
-          <div className="flex flex-wrap justify-center gap-5 text-xs font-bold">
-            <Link href="/explore" className="hover:text-white">خريطة الإيجارات</Link>
-            <Link href="/ai-advisor" className="hover:text-white">أسعار البصرة</Link>
-            <Link href="/services" className="hover:text-white">تشطيب وطاقة</Link>
-            <Link href="/swap" className="hover:text-white">المراوس</Link>
-            <Link href="/opportunities" className="hover:text-white">فرص التنازل</Link>
-            <Link href="/privacy" className="hover:text-white">الخصوصية</Link>
-            <Link href="/terms" className="hover:text-white">الشروط</Link>
+          <div className="border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <span> 2026 عقار مخرج (Aqar Makhraj)  جميع الحقوق محفوظة.</span>
+            <span>واتساب البصرة المباشر: +964 772 639 4755</span>
           </div>
-        </div>
-        <div className="text-center text-[11px] text-slate-500 mt-8 border-t border-slate-800 pt-5">
-          جميع الحقوق محفوظة © 2026 عقار مَخْرَج
         </div>
       </footer>
-    </main>
+    </div>
   );
 }
