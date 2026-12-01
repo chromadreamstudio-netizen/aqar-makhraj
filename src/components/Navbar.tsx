@@ -21,9 +21,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-slate-900 flex items-center justify-center text-amber-400 font-black text-lg shadow-sm group-hover:scale-105 transition">
-              م
-            </div>
+            <img src="/brand-logo.png" alt="شعار عقار مخرج" className="h-11 w-auto object-contain group-hover:scale-105 transition" />
             <div className="leading-tight">
               <div className="font-black text-slate-900 text-base sm:text-lg tracking-tight">
                 عقار <span className="text-emerald-600">مخرج</span>
