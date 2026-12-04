@@ -41,6 +41,9 @@ export default function ExploreMapPage() {
   const [listings, setListings] = useState<MarketListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<'all' | 'rent' | 'sale' | 'exit'>('all');
+  const [districtFilter, setDistrictFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [selectedProp, setSelectedProp] = useState<MarketListing | null>(null);
   const [showUpgradeTrap, setShowUpgradeTrap] = useState(false);
 
@@ -60,79 +63,155 @@ export default function ExploreMapPage() {
     fetchListings();
   }, []);
 
+  const availableDistricts = useMemo(() => {
+    return Array.from(new Set(listings.map((x) => x.district).filter(Boolean))).sort();
+  }, [listings]);
+
   const filtered = useMemo(() => {
-    if (filterType === 'all') return listings;
-    return listings.filter((item) => item.listing_type === filterType);
-  }, [listings, filterType]);
+    const q = searchQuery.trim().toLowerCase();
+    return listings.filter((item) => {
+      if (filterType !== 'all' && item.listing_type !== filterType) return false;
+      if (districtFilter !== 'all' && item.district !== districtFilter) return false;
+      if (q) {
+        const hay = `${item.title} ${item.district} ${item.description || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [listings, filterType, districtFilter, searchQuery]);
 
   const handleSelectProperty = (prop: MarketListing) => {
     setSelectedProp(prop);
+    setMobileView('map');
     setShowUpgradeTrap(false);
     if (
       prop.condition === 'old' ||
       prop.condition === 'skeleton' ||
       (prop.listing_type === 'rent' && prop.currency === 'USD' && prop.price <= 400)
     ) {
-      setTimeout(() => setShowUpgradeTrap(true), 900);
+      setTimeout(() => setShowUpgradeTrap(true), 800);
     }
   };
 
   return (
-    <main className="h-screen w-full bg-slate-50 flex flex-col overflow-hidden font-sans" dir="rtl">
+    <main className="h-[100dvh] w-full bg-slate-50 flex flex-col overflow-hidden font-sans" dir="rtl">
       <Navbar />
 
-      {/* شريط الفلترة السريع */}
-      <div className="bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
-        <div className="flex items-center gap-2 flex-wrap">
-          {[
-            { id: 'all', label: `الكل (${listings.length})` },
-            { id: 'rent', label: '🔑 إيجارات البصرة والشركات' },
-            { id: 'sale', label: '🏠 عقارات للبيع' },
-            { id: 'exit', label: '⚡ فرص تخارج' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => {
-                setFilterType(tab.id as 'all' | 'rent' | 'sale' | 'exit');
-                setSelectedProp(null);
-              }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all ${
-                filterType === tab.id
-                  ? 'bg-slate-900 text-white shadow'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <Link
-          href="/add"
-          className="text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl hover:bg-amber-200 transition-colors"
-        >
-          ★ ثبّت شقتك بدبوس ذهبي VIP على الخريطة
-        </Link>
-      </div>
-
-      {/* منطقة العمل المقسّمة */}
-      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
-        {/* القائمة الجانبية */}
-        <div className="w-full md:w-[390px] lg:w-[430px] bg-white h-[38vh] md:h-full overflow-y-auto border-l border-slate-200 shrink-0 z-10">
-          <div className="p-4 sticky top-0 bg-white/95 backdrop-blur-md z-10 border-b border-slate-100">
-            <h1 className="text-lg font-black text-slate-900">خريطة عقارات وإيجارات البصرة</h1>
-            <p className="text-xs text-slate-500 font-semibold mt-0.5">
-              {loading ? 'جاري تحميل العروض...' : `${filtered.length} عرض متاح الآن بأسعار واضحة`}
-            </p>
+      {/* شريط الفلترة والبحث السريع */}
+      <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-col gap-2 shrink-0 z-20">
+        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            {[
+              { id: 'all', label: `الكل (${listings.length})` },
+              { id: 'rent', label: '🔑 إيجار' },
+              { id: 'sale', label: '🏠 بيع وأراضي' },
+              { id: 'exit', label: '⚡ تخارج' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setFilterType(tab.id as 'all' | 'rent' | 'sale' | 'exit');
+                  setSelectedProp(null);
+                }}
+                className={`px-3 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap ${
+                  filterType === tab.id
+                    ? 'bg-slate-900 text-white shadow'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div className="p-3 space-y-3">
+          <Link
+            href="/add"
+            className="hidden sm:inline-flex items-center gap-1 text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl hover:bg-amber-200 transition-colors whitespace-nowrap shrink-0"
+          >
+            ★ ثبّت عقارك بدبوس ذهبي VIP بـ 20 ألف
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+          <select
+            value={districtFilter}
+            onChange={(e) => {
+              setDistrictFilter(e.target.value);
+              setSelectedProp(null);
+            }}
+            className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-48"
+          >
+            <option value="all">📍 كل مناطق البصرة</option>
+            {availableDistricts.map((dist) => (
+              <option key={dist} value={dist}>
+                {dist}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ابحث بالمنطقة أو نوع العقار..."
+            className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:flex-1 sm:max-w-xs"
+          />
+
+          <div className="hidden md:flex items-center gap-3 text-[11px] font-bold text-slate-500 mr-auto">
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" /> إيجار
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block" /> بيع وأراضي
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> VIP مميز
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* منطقة العمل: مقسّمة على الكمبيوتر، وكاملة الشاشة بتبديل سلس على الموبايل */}
+      <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+        {/* القائمة الجانبية */}
+        <div
+          className={`${
+            mobileView === 'list' ? 'flex' : 'hidden'
+          } md:flex flex-col w-full md:w-[390px] lg:w-[430px] bg-white h-full overflow-y-auto border-l border-slate-200 shrink-0 z-10 pb-20 md:pb-4`}
+        >
+          <div className="p-3.5 sticky top-0 bg-white/95 backdrop-blur-md z-10 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <h1 className="text-base sm:text-lg font-black text-slate-900">
+                خريطة كل شبر بالبصرة — لا للسعر عالخاص
+              </h1>
+              <p className="text-xs text-slate-500 font-semibold mt-0.5">
+                {loading ? 'جاري تحميل العروض...' : `${filtered.length} عقار متاح الآن بأسعار واضحة ومعلنة`}
+              </p>
+            </div>
+            <Link
+              href="/add"
+              className="sm:hidden text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-lg shrink-0"
+            >
+              + أضف عقارك
+            </Link>
+          </div>
+
+          <div className="p-3 space-y-2.5">
             {!loading && filtered.length === 0 && (
               <div className="text-center py-10 px-4">
-                <p className="text-slate-500 font-bold text-sm mb-4">لا توجد عروض في هذا التصنيف حالياً.</p>
-                <Link href="/add" className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-xs">
-                  أضف أول عقار مجاناً
-                </Link>
+                <p className="text-slate-500 font-bold text-sm mb-4">لا توجد عروض مطابقة لهذا البحث حالياً.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterType('all');
+                    setDistrictFilter('all');
+                    setSearchQuery('');
+                  }}
+                  className="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
+                >
+                  عرض كل عقارات البصرة
+                </button>
               </div>
             )}
 
@@ -164,19 +243,28 @@ export default function ExploreMapPage() {
                 <div className="flex flex-col justify-between flex-1 min-w-0">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
+                      <span
+                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
+                          prop.listing_type === 'sale'
+                            ? 'bg-sky-50 text-sky-800'
+                            : 'bg-emerald-50 text-emerald-800'
+                        }`}
+                      >
                         {TYPE_LABELS[prop.listing_type] || prop.listing_type}
                       </span>
                       <span className="text-[11px] text-slate-500 font-bold truncate">📍 {prop.district}</span>
                     </div>
-                    <h2 className="font-extrabold text-slate-900 text-sm line-clamp-1">{prop.title}</h2>
+                    <h2 className="font-extrabold text-slate-900 text-sm line-clamp-2 leading-snug">
+                      {prop.title}
+                    </h2>
                     <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
-                      {prop.area_sqm ? `${prop.area_sqm}م²` : ''}{prop.rooms ? ` • ${prop.rooms} غرف` : ''}
+                      {prop.area_sqm ? `${prop.area_sqm}م²` : ''}
+                      {prop.rooms ? ` • ${prop.rooms} غرف` : ''}
                     </p>
                   </div>
 
-                  <div className="text-base font-black text-emerald-700 mt-1" dir="ltr">
-                    <span className="inline-block" dir="rtl">{formatListingPrice(prop)}</span>
+                  <div className="text-base font-black text-emerald-700 mt-1">
+                    {formatListingPrice(prop)}
                   </div>
                 </div>
               </div>
@@ -184,8 +272,12 @@ export default function ExploreMapPage() {
           </div>
         </div>
 
-        {/* الخريطة الحقيقية + نافذة التفاصيل */}
-        <div className="flex-1 relative h-[62vh] md:h-full">
+        {/* الخريطة الحقيقية + بطاقة تفاصيل العقار */}
+        <div
+          className={`${
+            mobileView === 'map' ? 'block' : 'hidden'
+          } md:block flex-1 relative h-full w-full`}
+        >
           <BasraLeafletMap
             listings={filtered}
             selectedId={selectedProp?.id || null}
@@ -193,15 +285,16 @@ export default function ExploreMapPage() {
           />
 
           {selectedProp && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-5 w-[92%] md:w-[370px] bg-white rounded-3xl shadow-2xl overflow-hidden z-[500] border border-slate-200 max-h-[82%] overflow-y-auto">
+            <div className="absolute bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-5 w-[94%] md:w-[380px] bg-white rounded-3xl shadow-2xl overflow-hidden z-[500] border border-slate-200 max-h-[75%] overflow-y-auto">
               <button
+                type="button"
                 onClick={() => setSelectedProp(null)}
-                className="absolute top-3 left-3 bg-slate-900/75 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-900 z-10 font-bold"
+                className="absolute top-3 left-3 bg-slate-900/80 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-900 z-10 font-bold"
               >
                 ✕
               </button>
 
-              <div className="relative h-40 w-full bg-slate-200">
+              <div className="relative h-36 sm:h-40 w-full bg-slate-200">
                 <img
                   src={selectedProp.image_url || FALLBACK_IMG}
                   alt={selectedProp.title}
@@ -214,7 +307,7 @@ export default function ExploreMapPage() {
                 )}
               </div>
 
-              <div className="p-5 space-y-3">
+              <div className="p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500">📍 البصرة — {selectedProp.district}</span>
                   <span className="bg-emerald-600 text-white px-3 py-1 rounded-xl font-black text-sm">
@@ -222,37 +315,49 @@ export default function ExploreMapPage() {
                   </span>
                 </div>
 
-                <h3 className="text-lg font-black text-slate-900">{selectedProp.title}</h3>
+                <h3 className="text-base sm:text-lg font-black text-slate-900 leading-snug">
+                  {selectedProp.title}
+                </h3>
                 {selectedProp.description && (
                   <p className="text-xs text-slate-600 leading-relaxed">{selectedProp.description}</p>
                 )}
 
                 <a
                   href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                    `مرحباً عقار مخرج، أنا مهتم بالعرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)}. أرجو تزويدي بالتفاصيل وفيديو الجولة.`
+                    `مرحباً عقار مخرج، أنا مهتم بالعرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)}. أرجو التأكد من توفره وترتيب المعاينة.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block w-full bg-slate-900 hover:bg-emerald-600 text-white text-center font-extrabold py-3 rounded-xl text-sm transition-colors"
+                  className="block w-full bg-slate-900 hover:bg-emerald-600 text-white text-center font-extrabold py-3.5 rounded-xl text-sm transition-colors"
                 >
-                  💬 تواصل لطلب التفاصيل والحجز
+                  💬 تواصل واتساب للمعاينة والتفاصيل
                 </a>
 
-                {/* الفخ الذهبي الذكي لتجديد العقارات القديمة */}
+                {(selectedProp.listing_type === 'sale' || selectedProp.listing_type === 'exit') && (
+                  <Link
+                    href="/verify"
+                    className="block w-full text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2.5 px-3 rounded-xl text-xs transition-colors"
+                  >
+                    🛡️ قبل لا تدفع عربون: اطلب فحص السند والكشف الميداني المصوّر ←
+                  </Link>
+                )}
+
                 {showUpgradeTrap && (
                   <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl">
                     <div className="flex items-start gap-2.5">
                       <span className="text-xl">💡</span>
                       <div>
-                        <h4 className="text-xs font-black text-amber-900 mb-1">تنبيه ذكي لأصحاب الشقق بالبصرة:</h4>
+                        <h4 className="text-xs font-black text-amber-900 mb-1">
+                          تنبيه ذكي لأصحاب الشقق بالبصرة:
+                        </h4>
                         <p className="text-[11px] text-slate-700 font-semibold leading-relaxed mb-2.5">
-                          الشقق المجددة في {selectedProp.district} تؤجّر لموظفي الشركات والمهندسين بضعف السعر! احسب تكلفة تجديد شقتك واستلم 3 عروض مجانية.
+                          الشقق المجددة في {selectedProp.district} تتأجر لمهندسي الشركات النفطية بضعف السعر! احسب تكلفة الترميم والإنهاءات واستلم 3 عروض مجاناً.
                         </p>
                         <Link
                           href="/services"
                           className="block text-center bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black py-2 rounded-lg transition-colors"
                         >
-                          احسب تكلفة التجديد الآن 🛠️
+                          احسب تكلفة الترميم الآن 🛠️
                         </Link>
                       </div>
                     </div>
@@ -261,6 +366,20 @@ export default function ExploreMapPage() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* زر التبديل العائم للموبايل فقط (خريطة ⇄ قائمة كاملة الشاشة) */}
+        <div className="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[600]">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedProp(null);
+              setMobileView((v) => (v === 'map' ? 'list' : 'map'));
+            }}
+            className="bg-slate-900 text-white shadow-2xl border border-slate-700 px-5 py-3 rounded-full text-xs font-black flex items-center gap-2 active:scale-95 transition-transform"
+          >
+            {mobileView === 'map' ? `📋 عرض القائمة (${filtered.length})` : '🗺️ العودة للخريطة'}
+          </button>
         </div>
       </div>
     </main>

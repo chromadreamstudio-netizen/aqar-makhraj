@@ -18,6 +18,30 @@ const DEFAULT_IMAGES: Record<string, string> = {
   swap: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80',
 };
 
+const ALL_BASRA_AREAS = Array.from(
+  new Set([
+    ...BASRA_DISTRICTS.map((d) => d.name),
+    'التحسينية',
+    'مناوي باشا',
+    'الحكيمية',
+    'الجنينة',
+    'الجمهورية',
+    'الساعي',
+    'التنومة',
+    'خمسة ميل',
+    'كوت الحجاج',
+    'حي الخضراء',
+    'المعقل',
+    'القبلة',
+    'حي الحسين',
+    'كرمة علي',
+    'أم قصر',
+    'الفاو',
+    'القرنة',
+    'منطقة أخرى بالبصرة',
+  ])
+);
+
 export default function AddPropertyPage() {
   const [step, setStep] = useState(1);
 
@@ -32,22 +56,34 @@ export default function AddPropertyPage() {
   const [description, setDescription] = useState('');
 
   const [price, setPrice] = useState('');
-  const [currency, setCurrency] = useState<'USD' | 'IQD'>('USD');
+  const [currency, setCurrency] = useState<'USD' | 'IQD'>('IQD');
   const [imageFile, setImageFile] = useState<File | null>(null);
 
   const [ownerPhone, setOwnerPhone] = useState('');
+  const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
   const nextStep = () => {
-    if (step === 1 && !title.trim()) return alert('يرجى كتابة عنوان واضح للإعلان.');
-    if (step === 3 && (!price || Number(price) <= 0)) return alert('يرجى إدخال السعر بشكل صحيح.');
+    setFormError('');
+    if (step === 1 && !title.trim()) {
+      setFormError('يرجى كتابة عنوان واضح لعقارك أولاً.');
+      return;
+    }
+    if (step === 3 && (!price || Number(price) <= 0)) {
+      setFormError('يرجى إدخال السعر المطلوب بشكل واضح (ممنوع السعر عالخاص).');
+      return;
+    }
     setStep((p) => Math.min(p + 1, 4));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ownerPhone.trim()) return alert('رقم الواتساب مطلوب للتواصل معك.');
+    setFormError('');
+    if (!ownerPhone.trim() || ownerPhone.replace(/\D/g, '').length < 9) {
+      setFormError('يرجى إدخال رقم واتساب صحيح حتى نحولك الزبائن الجادين.');
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -67,7 +103,6 @@ export default function AddPropertyPage() {
     }
 
     const distObj = findBasraDistrict(district);
-    // إزاحة بسيطة حول إحداثيات الحي حتى لا تتراكب الدبابيس فوق بعضها على الخريطة
     const lat = distObj.lat + (Math.random() - 0.5) * 0.009;
     const lng = distObj.lng + (Math.random() - 0.5) * 0.009;
 
@@ -98,40 +133,44 @@ export default function AddPropertyPage() {
       await notifyLead({
         category: '🏠 إعلان عقار جديد نُشر على خريطة البصرة',
         summary: `${title.trim()} | ${district} | ${listingType} | السعر: ${price} ${currency}`,
-        extra: `الحالة: ${condition} | المساحة: ${areaSqm}م²`,
+        extra: `النوع: ${propertyCategory} | الحالة: ${condition} | المساحة: ${areaSqm}م²`,
         phone: ownerPhone.trim(),
       });
     }
 
     setIsSubmitting(false);
     if (error) {
-      alert('حدث خطأ أثناء النشر، يرجى المحاولة مجدداً.');
+      setFormError('حدث خطأ مؤقت أثناء النشر، جرب مرة ثانية أو دزّ العقار على الواتساب.');
     } else {
       setIsSuccess(true);
     }
   };
 
   const waVipPinUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    `مرحباً عقار مخرج، أضفت عقاري (${title}) في البصرة - ${district} وأريد ترقيته إلى دبوس ذهبي VIP على الخريطة عبر زين كاش.`
+    `السلام عليكم عقار مخرج، أضفت عقاري (${title}) في البصرة - ${district} وأريد أفعّل الدبوس الذهبي VIP على الخريطة بـ 20 ألف دينار زين كاش.`
+  )}`;
+
+  const waQuickAddUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+    'السلام عليكم عقار مخرج، أريد أنشر عقاري مجاناً على خريطة البصرة وراح أدزلكم الصور والتفاصيل ببصمة صوتية:'
   )}`;
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16" dir="rtl">
+    <main className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-16 overflow-x-hidden" dir="rtl">
       <Navbar />
 
-      <div className="max-w-2xl mx-auto px-4 pt-10">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-900 mb-2">
+      <div className="max-w-2xl mx-auto px-3.5 sm:px-4 pt-6 sm:pt-10">
+        <div className="text-center mb-6 sm:mb-8">
+          <h1 className="text-2xl sm:text-4xl font-black text-slate-900 mb-2">
             أضف عقارك على <span className="text-emerald-600">خريطة البصرة</span> مجاناً
           </h1>
-          <p className="text-slate-600 text-sm font-medium">
-            يظهر عقارك فوراً للمستأجرين والمستثمرين الباحثين في البصرة بدون كشف رقمك للفضوليين.
+          <p className="text-slate-600 text-xs sm:text-sm font-medium">
+            يظهر عقارك فوراً للباحثين والمستأجرين والمشترين بالبصرة بأسعار واضحة بدون كشف رقمك للفضوليين.
           </p>
         </div>
 
-        <div className="bg-white p-6 sm:p-10 rounded-3xl shadow-xl border border-slate-200">
+        <div className="bg-white p-5 sm:p-10 rounded-3xl shadow-xl border border-slate-200">
           {!isSuccess && (
-            <div className="mb-8">
+            <div className="mb-6 sm:mb-8">
               <div className="grid grid-cols-4 text-center text-[11px] sm:text-xs font-extrabold text-slate-400 mb-2">
                 <span className={step >= 1 ? 'text-emerald-600' : ''}>1. الأساسيات</span>
                 <span className={step >= 2 ? 'text-emerald-600' : ''}>2. التفاصيل</span>
@@ -147,44 +186,52 @@ export default function AddPropertyPage() {
             </div>
           )}
 
+          {formError && !isSuccess && (
+            <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-bold px-4 py-3 rounded-xl">
+              ⚠️ {formError}
+            </div>
+          )}
+
           {isSuccess ? (
             <div className="text-center py-4 space-y-5">
-              <div className="text-6xl">🎉</div>
-              <h2 className="text-2xl font-black text-emerald-700">تم نشر عقارك على خريطة البصرة بنجاح!</h2>
+              <div className="text-5xl sm:text-6xl">🎉</div>
+              <h2 className="text-xl sm:text-2xl font-black text-emerald-700">
+                تم نشر عقارك على خريطة البصرة بنجاح!
+              </h2>
               <p className="text-slate-600 text-sm font-medium">
-                أصبح إعلانك الآن مرئياً على الخريطة التفاعلية لآلاف الباحثين في البصرة.
+                صار إعلانك هسه ظاهر على الخريطة التفاعلية للباحثين في البصرة.
               </p>
 
-              {/* قمع الترقية الفورية (أسلوب صاحبندان - دفع مسبق بزين كاش) */}
               <div className="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-300 p-5 rounded-2xl text-right space-y-3">
                 <div className="flex items-center gap-2 font-black text-amber-900 text-base">
                   <span>★</span> ضاعف المشاهدات 5 مرات بدبوس VIP الذهبي!
                 </div>
                 <p className="text-xs text-slate-700 font-semibold leading-relaxed">
-                  ثبّت إعلانك في أعلى قائمة البصرة بلون ذهبي بارز على الخريطة لمدة 30 يوماً مقابل <strong>20,000 دينار عراقي فقط</strong> عبر زين كاش.
+                  ثبّت إعلانك بأعلى قائمة البصرة وبلون ذهبي لامع على الخريطة لمدة 30 يوماً بـ{' '}
+                  <strong>20,000 دينار عراقي فقط</strong> تحويل زين كاش.
                 </p>
                 <a
                   href={waVipPinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white font-black py-3 rounded-xl text-sm transition-all"
+                  className="block text-center bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white font-black py-3.5 rounded-xl text-sm transition-all"
                 >
-                  ★ فعّل التمييز الذهبي VIP الآن عبر الواتساب
+                  ★ فعّل الدبوس الذهبي VIP الآن عبر الواتساب
                 </a>
               </div>
 
               {(condition === 'old' || condition === 'skeleton') && (
                 <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-xs font-bold text-emerald-900">
-                  💡 لاحظنا أن عقارك يحتاج تجديداً أو إكساء —{' '}
+                  💡 لاحظنا أن عقارك يحتاج ترميم أو إنهاءات —{' '}
                   <Link href="/services" className="underline font-black">
-                    احسب تكلفة تجديده لرفع سعره الآن
+                    احسب تكلفة تجديده وخذ 3 عروض مجاناً
                   </Link>
                 </div>
               )}
 
               <Link
                 href="/explore"
-                className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-8 py-3.5 rounded-xl text-sm shadow"
+                className="inline-block w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-8 py-3.5 rounded-xl text-sm shadow"
               >
                 🗺️ شاهد عقارك على خريطة البصرة الآن
               </Link>
@@ -199,8 +246,8 @@ export default function AddPropertyPage() {
                       required
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder="مثال: شقة مفروشة حديثة للإيجار قرب الجزائر"
-                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                      placeholder="مثال: شقة مؤثثة حديثة للإيجار في الجزائر"
+                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                     />
                   </div>
                   <div>
@@ -208,11 +255,11 @@ export default function AddPropertyPage() {
                     <select
                       value={listingType}
                       onChange={(e) => setListingType(e.target.value as 'rent' | 'sale' | 'exit' | 'swap')}
-                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                     >
-                      <option value="rent">🔑 للإيجار الشهري (شقق / مهندسين / عوائل)</option>
-                      <option value="sale">🏠 للبيع المباشر</option>
-                      <option value="exit">⚡ تخارج سريع من أقساط مجمع</option>
+                      <option value="rent">🔑 للإيجار الشهري (شقق / بيوت / مهندسين)</option>
+                      <option value="sale">🏠 للبيع المباشر (بيوت / شقق / أراضي / تجاري)</option>
+                      <option value="exit">⚡ تخارج سريع من أقساط مجمع سكني</option>
                       <option value="swap">🔄 للبيع أو المراوس</option>
                     </select>
                   </div>
@@ -221,32 +268,43 @@ export default function AddPropertyPage() {
                     <select
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
-                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                     >
-                      {BASRA_DISTRICTS.map((d) => (
-                        <option key={d.name} value={d.name}>
-                          {d.name}
+                      {ALL_BASRA_AREAS.map((areaName) => (
+                        <option key={areaName} value={areaName}>
+                          {areaName}
                         </option>
                       ))}
                     </select>
                   </div>
+
+                  <a
+                    href={waQuickAddUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs py-3 px-3 rounded-xl transition-colors"
+                  >
+                    🎙️ مستعجل؟ دزّ صور العقار وبصمة صوتية بالواتساب وننشره إلك مجاناً
+                  </a>
                 </div>
               )}
 
               {step === 2 && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">نوع العقار</label>
                       <select
                         value={propertyCategory}
                         onChange={(e) => setPropertyCategory(e.target.value)}
-                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       >
                         <option>شقة سكنية</option>
-                        <option>بيت / منزل</option>
-                        <option>استديو مفروش</option>
-                        <option>فيلا</option>
+                        <option>بيت / دار سكن</option>
+                        <option>شقة مؤثثة / استديو</option>
+                        <option>قطعة أرض (طابو / زراعي)</option>
+                        <option>بناية أو محل تجاري</option>
+                        <option>مشتمل / فيلا</option>
                       </select>
                     </div>
                     <div>
@@ -254,13 +312,13 @@ export default function AddPropertyPage() {
                       <select
                         value={condition}
                         onChange={(e) => setCondition(e.target.value as 'skeleton' | 'old' | 'normal' | 'finished' | 'vip')}
-                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       >
-                        <option value="vip">VIP فاخر ومؤثث</option>
-                        <option value="finished">مكسي حديث وجاهز</option>
-                        <option value="normal">جيد / عادي</option>
-                        <option value="old">قديم يحتاج تجديد</option>
-                        <option value="skeleton">على الهيكل</option>
+                        <option value="vip">VIP فاخر ومؤثث بالكامل</option>
+                        <option value="finished">إنهاءات حديثة وجاهز للسكن</option>
+                        <option value="normal">جيد / نظيف</option>
+                        <option value="old">قديم يحتاج ترميم وتجديد</option>
+                        <option value="skeleton">على الهيكل (بناء جديد)</option>
                       </select>
                     </div>
                   </div>
@@ -269,18 +327,20 @@ export default function AddPropertyPage() {
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">المساحة (م²)</label>
                       <input
                         type="number"
+                        inputMode="numeric"
                         value={areaSqm}
                         onChange={(e) => setAreaSqm(e.target.value)}
-                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">عدد الغرف</label>
                       <input
                         type="number"
+                        inputMode="numeric"
                         value={rooms}
                         onChange={(e) => setRooms(e.target.value)}
-                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       />
                     </div>
                   </div>
@@ -290,8 +350,8 @@ export default function AddPropertyPage() {
                       rows={3}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder="اذكر أبرز الميزات: الأثاث، الطابق، القرب من الشارع العام، نوع السند..."
-                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-sm"
+                      placeholder="اذكر أبرز الميزات: نوع السند (طابو صرف/زراعي)، الطابق، القرب من الشارع العام، الأثاث..."
+                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-base outline-none focus:border-emerald-600"
                     />
                   </div>
                 </div>
@@ -299,19 +359,28 @@ export default function AddPropertyPage() {
 
               {step === 3 && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
                         {listingType === 'rent' ? 'الإيجار الشهري المطلوب' : 'السعر المطلوب'}
                       </label>
                       <input
                         type="number"
+                        inputMode="numeric"
                         required
                         min="1"
                         value={price}
                         onChange={(e) => setPrice(e.target.value)}
-                        placeholder={currency === 'USD' ? 'مثال: 600' : 'مثال: 180 (مليون)'}
-                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                        placeholder={
+                          currency === 'USD'
+                            ? listingType === 'rent'
+                              ? 'مثال: 600'
+                              : 'مثال: 120000'
+                            : listingType === 'rent'
+                            ? 'مثال: 750000'
+                            : 'مثال: 180 (مليون)'
+                        }
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       />
                     </div>
                     <div>
@@ -319,10 +388,14 @@ export default function AddPropertyPage() {
                       <select
                         value={currency}
                         onChange={(e) => setCurrency(e.target.value as 'USD' | 'IQD')}
-                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm"
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       >
+                        <option value="IQD">
+                          {listingType === 'rent'
+                            ? 'دينار عراقي (مثال: 750000)'
+                            : 'مليون دينار عراقي (مثال: 180)'}
+                        </option>
                         <option value="USD">دولار أمريكي ($)</option>
-                        <option value="IQD">مليون دينار عراقي (للبيع)</option>
                       </select>
                     </div>
                   </div>
@@ -335,8 +408,8 @@ export default function AddPropertyPage() {
                         onChange={(e) => setImageFile(e.target.files?.[0] || null)}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       />
-                      <span className="text-xs font-bold text-slate-600">
-                        {imageFile ? `✓ ${imageFile.name}` : '📷 اضغط لرفع صورة واضحة للعقار'}
+                      <span className="text-xs sm:text-sm font-bold text-slate-600">
+                        {imageFile ? `✓ ${imageFile.name}` : '📷 اضغط لاختيار صورة واضحة للعقار'}
                       </span>
                     </div>
                   </div>
@@ -346,18 +419,19 @@ export default function AddPropertyPage() {
               {step === 4 && (
                 <div className="space-y-4">
                   <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-xs text-emerald-900 font-bold leading-relaxed">
-                    🛡️ رقمك محفوظ بسرية ولا يُنشر للعامة؛ نقوم بفلترة الجادّين أولاً عبر نظامنا قبل ربطهم بك.
+                    🛡️ رقمك محفوظ بسرية وما يُنشر للعامة؛ نفلتر الجادين أولاً قبل ما نحولهم إلك.
                   </div>
                   <div>
                     <label className="block text-xs font-extrabold text-slate-700 mb-1.5">رقم الواتساب للتواصل</label>
                     <input
                       type="tel"
+                      inputMode="tel"
                       required
                       dir="ltr"
                       value={ownerPhone}
                       onChange={(e) => setOwnerPhone(e.target.value)}
-                      placeholder="+964 77..."
-                      className="w-full p-4 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-emerald-600 font-bold text-center text-lg outline-none"
+                      placeholder="077xxxxxxxx"
+                      className="w-full p-4 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-emerald-600 font-bold text-center text-base outline-none"
                     />
                   </div>
                 </div>
@@ -367,7 +441,10 @@ export default function AddPropertyPage() {
                 {step > 1 ? (
                   <button
                     type="button"
-                    onClick={() => setStep((p) => p - 1)}
+                    onClick={() => {
+                      setFormError('');
+                      setStep((p) => p - 1);
+                    }}
                     className="text-slate-600 font-bold text-sm px-5 py-3"
                   >
                     رجوع
@@ -380,7 +457,7 @@ export default function AddPropertyPage() {
                   <button
                     type="button"
                     onClick={nextStep}
-                    className="bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-sm px-8 py-3 rounded-xl transition-colors"
+                    className="bg-slate-900 hover:bg-emerald-600 text-white font-extrabold text-sm px-8 py-3.5 rounded-xl transition-colors"
                   >
                     التالي ←
                   </button>
