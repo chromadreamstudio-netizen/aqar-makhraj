@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import { supabase } from '../../lib/supabase';
 import {
@@ -241,8 +242,34 @@ export default function ServicesPage() {
       <Navbar />
 
       <section className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-12 lg:py-16">
+        {/* بطاقة الخدمة الاستراتيجية: الفحص الهندسي قبل الشراء والاستلام */}
+        <div className="mb-8 bg-gradient-to-l from-slate-900 via-slate-900 to-emerald-950/80 border border-amber-400/40 rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-amber-400 text-slate-950 font-black text-[11px] px-2.5 py-1 rounded-full">
+                📐 جديد — الفحص الهندسي المستقل (Property Snagging)
+              </span>
+              <span className="text-emerald-300 text-xs font-extrabold">
+                البصرة • بغداد • أربيل • المحافظات
+              </span>
+            </div>
+            <h2 className="text-lg sm:text-2xl font-black text-white">
+              تشتري بيت أو تستلم شقة من مطوّر؟ افحصها بالكاميرا الحرارية والليزر قبل التوقيع!
+            </h2>
+            <p className="text-slate-300 text-xs sm:text-sm max-w-3xl">
+              نكشف التسريبات والعزل والكهرباء والتأريض بتقرير هندسي مصوّر يمنحك قوة تفاوضية فورية، مع خيار دمج فحص السند (باقة درع المشتري) بخصم 30%.
+            </p>
+          </div>
+          <Link
+            href="/services/snagging"
+            className="shrink-0 text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-6 py-3.5 rounded-2xl text-sm shadow-lg transition"
+          >
+            احسب تكلفة الفحص الهندسي ←
+          </Link>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
-          {/* العمود الأيمن: العنوان والمزايا (مضغوط وواضح على الموبايل) */}
+          {/* العمود الأيمن: العنوان والمزايا */}
           <div className="lg:col-span-5 space-y-4 sm:space-y-6">
             <span className="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-extrabold px-3.5 py-1.5 rounded-full text-xs">
               خدمة مجانية 100% لأهل البصرة — 0% عمولة عالبيت

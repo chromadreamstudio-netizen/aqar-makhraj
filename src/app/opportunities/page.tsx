@@ -33,6 +33,18 @@ function formatMoney(amount: number | null | undefined, iqd: boolean): string {
   return `$${val.toLocaleString('en-US')}`
 }
 
+function buildOpportunitySnaggingHref(prop: Property): string {
+  const params = new URLSearchParams()
+  params.set('listing_id', prop.id)
+  params.set('title', prop.compound_name)
+  params.set('district', prop.compound_name)
+  if (prop.city) params.set('city', prop.city)
+  if (prop.area_sqm) params.set('area', String(prop.area_sqm))
+  params.set('type', 'apartment')
+  params.set('source', '/opportunities')
+  return `/services/snagging?${params.toString()}#booking-form`
+}
+
 function PropertyCard({
   prop,
   onBuyRequest,
@@ -173,13 +185,22 @@ function PropertyCard({
           ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onBuyRequest(prop)}
-          className="w-full mt-4 bg-slate-900 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl transition-colors shadow-md"
-        >
-          طلب شراء / حجز معاينة رسمية
-        </button>
+        <div className="space-y-2.5 mt-4">
+          <button
+            type="button"
+            onClick={() => onBuyRequest(prop)}
+            className="w-full bg-slate-900 hover:bg-emerald-600 text-white font-bold py-3.5 rounded-xl transition-colors shadow-md"
+          >
+            طلب شراء / حجز معاينة رسمية
+          </button>
+
+          <Link
+            href={buildOpportunitySnaggingHref(prop)}
+            className="block w-full text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold py-2.5 px-3 rounded-xl text-xs transition-colors leading-relaxed"
+          >
+            📐 هل تنوي شراء هذا العقار؟ اطلب فحصاً هندسياً مستقلاً قبل الدفع ←
+          </Link>
+        </div>
       </div>
     </div>
   )

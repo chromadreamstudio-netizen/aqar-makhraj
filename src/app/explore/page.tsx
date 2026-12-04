@@ -18,6 +18,18 @@ function formatListingPrice(item: Pick<MarketListing, 'price' | 'currency' | 'pr
   return item.price_period === 'monthly' ? `${label} / شهر` : label;
 }
 
+function buildSnaggingHref(item: MarketListing): string {
+  const params = new URLSearchParams();
+  params.set('listing_id', item.id);
+  params.set('title', item.title);
+  if (item.district) params.set('district', item.district);
+  if (item.city) params.set('city', item.city);
+  if (item.area_sqm) params.set('area', String(item.area_sqm));
+  if (item.property_category) params.set('type', item.property_category);
+  params.set('source', '/explore');
+  return `/services/snagging?${params.toString()}#booking-form`;
+}
+
 const BasraLeafletMap = dynamic(() => import('../../components/BasraLeafletMap'), {
   ssr: false,
   loading: () => (
@@ -172,7 +184,7 @@ export default function ExploreMapPage() {
         </div>
       </div>
 
-      {/* منطقة العمل: مقسّمة على الكمبيوتر، وكاملة الشاشة بتبديل سلس على الموبايل */}
+      {/* منطقة العمل */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
         {/* القائمة الجانبية */}
         <div
@@ -285,7 +297,7 @@ export default function ExploreMapPage() {
           />
 
           {selectedProp && (
-            <div className="absolute bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-5 w-[94%] md:w-[380px] bg-white rounded-3xl shadow-2xl overflow-hidden z-[500] border border-slate-200 max-h-[75%] overflow-y-auto">
+            <div className="absolute bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-5 w-[94%] md:w-[390px] bg-white rounded-3xl shadow-2xl overflow-hidden z-[500] border border-slate-200 max-h-[78%] overflow-y-auto">
               <button
                 type="button"
                 onClick={() => setSelectedProp(null)}
@@ -333,13 +345,21 @@ export default function ExploreMapPage() {
                   💬 تواصل واتساب للمعاينة والتفاصيل
                 </a>
 
-                {(selectedProp.listing_type === 'sale' || selectedProp.listing_type === 'exit') && (
-                  <Link
-                    href="/verify"
-                    className="block w-full text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2.5 px-3 rounded-xl text-xs transition-colors"
-                  >
-                    🛡️ قبل لا تدفع عربون: اطلب فحص السند والكشف الميداني المصوّر ←
-                  </Link>
+                {selectedProp.listing_type !== 'rent' && (
+                  <div className="space-y-2">
+                    <Link
+                      href={buildSnaggingHref(selectedProp)}
+                      className="block w-full text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border-2 border-amber-300 font-black py-2.5 px-3 rounded-xl text-xs transition-colors leading-relaxed"
+                    >
+                      📐 هل تنوي شراء هذا العقار؟ اطلب فحصاً هندسياً مستقلاً قبل الدفع ←
+                    </Link>
+                    <Link
+                      href="/verify"
+                      className="block w-full text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2 px-3 rounded-xl text-xs transition-colors"
+                    >
+                      🛡️ افحص السند القانوني قبل دفع العربون ←
+                    </Link>
+                  </div>
                 )}
 
                 {showUpgradeTrap && (
@@ -368,7 +388,7 @@ export default function ExploreMapPage() {
           )}
         </div>
 
-        {/* زر التبديل العائم للموبايل فقط (خريطة ⇄ قائمة كاملة الشاشة) */}
+        {/* زر التبديل العائم للموبايل فقط */}
         <div className="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[600]">
           <button
             type="button"

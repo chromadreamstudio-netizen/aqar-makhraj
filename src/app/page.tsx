@@ -142,7 +142,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-slate-200 text-sm sm:text-xl leading-relaxed mb-7 max-w-2xl">
-              أول منصة عراقية بالبصرة تضع مصلحتك قبل الدلال والمقاول: خريطة حية لعقارات البصرة (إيجار، بيع، أراضي) بدون «السعر عالخاص»، مقارنة <strong className="text-white">3 عروض إنهاءات وطاقة شمسية مجاناً</strong>، وفحص السند عبر <strong className="text-white">شبكة الثقة</strong> قبل العربون.
+              أول منصة عراقية بالبصرة تضع مصلحتك قبل الدلال والمقاول: خريطة حية لعقارات البصرة (إيجار، بيع، أراضي) بدون «السعر عالخاص»، مقارنة <strong className="text-white">3 عروض إنهاءات وطاقة شمسية مجاناً</strong>، وحماية قانونية وهندسية عبر <strong className="text-white">شبكة الثقة والفحص الهندسي</strong> قبل العربون.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
@@ -180,7 +180,7 @@ export default function HomePage() {
             {[
               { k: 'بدون عالخاص', v: 'أسعار حقيقية معلنة عالخريطة' },
               { k: '3 عروض مجاناً', v: 'شركات إنهاءات وطاقة وخلفات البصرة' },
-              { k: 'شبكة الثقة 🛡️', v: 'فحص أولي وتقرير أمان قبل العربون' },
+              { k: 'فحص هندسي + سند', v: 'كاميرا حرارية وتدقيق سند قبل الدفع' },
               { k: 'خصوصية 100%', v: 'بيع صامت ومراوس بدون إزعاج الدلالين' },
             ].map((stat) => (
               <div
@@ -195,12 +195,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2) FREE TOOLS FOR CITIZENS */}
+      {/* 2) FREE TOOLS + FLAGSHIP PROPERTY SNAGGING CARD */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span className="text-emerald-700 font-black text-xs uppercase tracking-wider bg-emerald-100 px-3 py-1 rounded-full">
-              مجاني 100% للأفراد والعوائل
+              منظومة الحماية والأدوات الذكية
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
               أدواتك الذكية قبل أن تدفع ديناراً واحداً
@@ -235,6 +235,51 @@ export default function HomePage() {
               </div>
             </Link>
           ))}
+        </div>
+
+        {/* بطاقة بارزة للخدمة الاستراتيجية: الفحص الهندسي المستقل قبل الشراء */}
+        <div className="mt-7 bg-slate-950 text-white rounded-3xl p-6 sm:p-8 border border-amber-500/35 shadow-2xl relative overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.2),transparent_50%),radial-gradient(circle_at_bottom_right,rgba(245,158,11,0.16),transparent_45%)] pointer-events-none" />
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-8 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black bg-amber-400 text-slate-950 px-3 py-1 rounded-full">
+                  📐 خدمة استراتيجية جديدة — Property Snagging
+                </span>
+                <span className="text-xs font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 rounded-full">
+                  البصرة • بغداد • أربيل • المحافظات
+                </span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black leading-snug">
+                الفحص الهندسي المستقل واستلام العقارات قبل الشراء
+              </h3>
+              <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl">
+                نكشف التسريبات المخفية، ضعف العزل الحراري، عيوب الكهرباء والتأريض، وتفريغ البورسلين بأجهزة متقدمة (كاميرا حرارية، مقياس رطوبة، وميزان ليزر) ونسلّمك تقريراً هندسياً مصوّراً يجبر المطور على الإصلاح مجاناً أو يخفض السعر لصالحك.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold text-slate-200">
+                <span className="bg-white/10 px-3 py-1.5 rounded-xl">🌡️ تصوير حراري بدون تكسير</span>
+                <span className="bg-white/10 px-3 py-1.5 rounded-xl">⚡ فحص تأريض وأحمال السبالت</span>
+                <span className="bg-amber-400/15 text-amber-300 border border-amber-400/30 px-3 py-1.5 rounded-xl">
+                  🛡️ خصم 30% مع باقة درع المشتري (هندسي + سند)
+                </span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 flex flex-col gap-3">
+              <Link
+                href="/services/snagging"
+                className="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-4 px-5 rounded-2xl text-sm sm:text-base shadow-lg transition"
+              >
+                🧮 احسب تكلفة الفحص واحجز الآن ←
+              </Link>
+              <Link
+                href="/services/snagging#sample-report"
+                className="w-full text-center bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold py-3 px-5 rounded-2xl text-xs sm:text-sm transition"
+              >
+                📄 شاهد نموذج التقرير الهندسي المصوّر
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -333,16 +378,16 @@ export default function HomePage() {
             </div>
             <div className="p-6 flex-1 flex flex-col justify-between">
               <ul className="space-y-2.5 text-sm text-slate-700 font-medium mb-6">
-                <li>✓ <strong>تقرير الأمان قبل العربون:</strong> كشف ميداني مصوّر + تدقيق سند قانوني.</li>
+                <li>✓ <strong>الفحص الهندسي قبل الاستلام:</strong> كاميرا حرارية ورطوبة وليزر + تقرير مصوّر.</li>
+                <li>✓ <strong>تقرير الأمان القانوني:</strong> تدقيق السند والميدان قبل دفع العربون.</li>
                 <li>✓ <strong>شقق مؤثثة VIP:</strong> جاهزة لمهندسي الشركات النفطية والعوائل بأسعار واضحة.</li>
-                <li>✓ <strong>كشف للمغتربين:</strong> فيديو ميداني كامل للبيت والشارع قبل ما تحول دولار.</li>
                 <li>✓ <strong>فرص التنازل:</strong> شقق أقساط أقل من سعر الشركة المطورة اليوم.</li>
               </ul>
               <Link
-                href="/verify"
+                href="/services/snagging"
                 className="block text-center bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 rounded-2xl text-sm transition"
               >
-                ابدأ بفحص أمان العقار ←
+                اطلب الفحص الهندسي ودرع المشتري ←
               </Link>
             </div>
           </div>
@@ -503,7 +548,7 @@ export default function HomePage() {
                 </div>
               </div>
               <p className="text-sm leading-relaxed max-w-md">
-                المرجع الجريء للحقيقة والأمان العقاري في البصرة والعراق. نبني الثقة بالشفافية المطلقة، فحص السند قبل العربون، وتمكين المكاتب والشركات الموثقة.
+                المرجع الجريء للحقيقة والأمان العقاري في البصرة والعراق. نبني الثقة بالشفافية المطلقة، الفحص الهندسي وفحص السند قبل العربون، وتمكين المكاتب والشركات الموثقة.
               </p>
             </div>
             <div>
@@ -511,6 +556,7 @@ export default function HomePage() {
               <ul className="space-y-2 text-sm">
                 <li><Link href="/explore" className="hover:text-emerald-400">خريطة كل شبر بالبصرة</Link></li>
                 <li><Link href="/services" className="hover:text-emerald-400">شركات الإنهاءات والطاقة</Link></li>
+                <li><Link href="/services/snagging" className="hover:text-amber-400 text-amber-300 font-bold">الفحص الهندسي قبل الشراء</Link></li>
                 <li><Link href="/verify" className="hover:text-emerald-400">شبكة الثقة (فحص السند)</Link></li>
                 <li><Link href="/ai-advisor" className="hover:text-emerald-400">مؤشر أسعار البصرة 2026</Link></li>
               </ul>
