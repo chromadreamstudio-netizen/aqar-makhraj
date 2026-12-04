@@ -6,9 +6,9 @@ import { useState } from 'react';
 
 const NAV_LINKS = [
   { href: '/explore', label: 'خريطة البصرة' },
-  { href: '/verify', label: 'شبكة الثقة ' },
+  { href: '/services', label: 'إنهاءات وطاقة' },
+  { href: '/verify', label: 'شبكة الثقة' },
   { href: '/ai-advisor', label: 'مؤشر الأسعار' },
-  { href: '/services', label: 'تشطيب وطاقة' },
   { href: '/pricing', label: 'الباقات والأسعار' },
 ];
 
@@ -17,11 +17,15 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm" dir="rtl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <img src="/brand-logo.png" alt="شعار عقار مخرج" className="h-11 w-auto object-contain group-hover:scale-105 transition" />
+            <img
+              src="/brand-logo.png"
+              alt="شعار عقار مخرج"
+              className="h-11 w-auto object-contain group-hover:scale-105 transition"
+            />
             <div className="leading-tight">
               <div className="font-black text-slate-900 text-base sm:text-lg tracking-tight">
                 عقار <span className="text-emerald-600">مخرج</span>
@@ -56,15 +60,23 @@ export default function Navbar() {
               href="/add"
               className="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition"
             >
-              <span>+ اعرض عقارك مجانا</span>
+              <span>+ اعرض عقارك مجاناً</span>
             </Link>
             <button
               type="button"
               onClick={() => setOpen(!open)}
-              aria-label="القائمة"
-              className="md:hidden w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-700 font-black text-lg hover:bg-slate-50"
+              aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}
+              className="md:hidden w-10 h-10 rounded-xl border border-slate-300 bg-slate-50 flex items-center justify-center text-slate-900 hover:bg-slate-100 active:scale-95 transition"
             >
-              {open ? '' : ''}
+              {open ? (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
             </button>
           </div>
         </div>
@@ -91,28 +103,28 @@ export default function Navbar() {
             onClick={() => setOpen(false)}
             className="block px-4 py-3 rounded-xl font-extrabold text-sm text-slate-700 hover:bg-slate-50"
           >
-            المراوس الذكي السري 
+            🔄 المراوس الذكي السري
           </Link>
           <Link
             href="/opportunities"
             onClick={() => setOpen(false)}
             className="block px-4 py-3 rounded-xl font-extrabold text-sm text-slate-700 hover:bg-slate-50"
           >
-            فرص التنازل والأقساط
+            ⚡ فرص التنازل والأقساط
           </Link>
           <Link
             href="/b2b"
             onClick={() => setOpen(false)}
             className="block px-4 py-3 rounded-xl font-extrabold text-sm text-slate-700 hover:bg-slate-50"
           >
-            بوابة الشركاء والمطورين B2B
+            🏢 بوابة الشركاء والمطورين B2B
           </Link>
           <Link
             href="/add"
             onClick={() => setOpen(false)}
             className="block text-center mt-2 bg-emerald-600 text-white px-4 py-3 rounded-xl font-black text-sm"
           >
-            + اعرض عقارك أو شقتك مجانا
+            + اعرض عقارك أو شقتك مجاناً
           </Link>
         </div>
       )}
