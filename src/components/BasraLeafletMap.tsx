@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
@@ -33,6 +33,8 @@ interface Props {
   onSelect: (item: MarketListing) => void;
 }
 
+const BASRA_CENTER: [number, number] = [30.5085, 47.81];
+
 function formatPinPrice(item: MarketListing): string {
   const num = Number(item.price) || 0;
   if (item.currency === 'USD') {
@@ -48,22 +50,27 @@ function formatPinPrice(item: MarketListing): string {
   return `${Math.round(num / 1000)} ألف`;
 }
 
-// توزيع حلزوني ذكي يمنع تكدّس الدبابيس فوق نفس النقطة
+// توزيع حلزوني ذكي مع حماية ضد الإحداثيات الفارغة أو غير الصالحة
 function spreadOverlappingCoords(items: MarketListing[]) {
   const buckets = new Map<string, number>();
   return items.map((item) => {
-    const key = `${Math.round(item.lat * 250)}_${Math.round(item.lng * 250)}`;
+    const rawLat = Number(item.lat);
+    const rawLng = Number(item.lng);
+    const baseLat = Number.isFinite(rawLat) && rawLat !== 0 ? rawLat : BASRA_CENTER[0];
+    const baseLng = Number.isFinite(rawLng) && rawLng !== 0 ? rawLng : BASRA_CENTER[1];
+
+    const key = `${Math.round(baseLat * 250)}_${Math.round(baseLng * 250)}`;
     const idx = buckets.get(key) || 0;
     buckets.set(key, idx + 1);
     if (idx === 0) {
-      return { item, lat: item.lat, lng: item.lng };
+      return { item, lat: baseLat, lng: baseLng };
     }
     const angle = idx * 2.39996;
     const radius = 0.0022 * Math.sqrt(idx);
     return {
       item,
-      lat: item.lat + Math.cos(angle) * radius,
-      lng: item.lng + Math.sin(angle) * radius * 1.15,
+      lat: baseLat + Math.cos(angle) * radius,
+      lng: baseLng + Math.sin(angle) * radius * 1.15,
     };
   });
 }
@@ -72,30 +79,51 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect }: Prop
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+
+  const dispersed = useMemo(() => spreadOverlappingCoords(listings), [listings]);
+  const dispersedRef = useRef(dispersed);
+  dispersedRef.current = dispersed;
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: [30.5085, 47.81],
+      center: BASRA_CENTER,
       zoom: 12,
       zoomControl: true,
+      preferCanvas: true,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 18,
+      keepBuffer: 1,
     }).addTo(map);
 
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
     const ro = new ResizeObserver(() => {
-      map.invalidateSize();
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        try {
+          if (mapRef.current && containerRef.current && containerRef.current.offsetWidth > 0) {
+            mapRef.current.invalidateSize({ animate: false });
+          }
+        } catch {
+          // تجاهل أي خطأ عابر أثناء تبديل العرض
+        }
+      }, 180);
     });
     ro.observe(containerRef.current);
 
     return () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
       ro.disconnect();
       map.remove();
       mapRef.current = null;
@@ -103,13 +131,13 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect }: Prop
     };
   }, []);
 
+  // رسم الدبابيس فقط عند تغيّر القائمة أو العقار المختار (بدون إعادة رسم بسبب تغيّر دوال الأب)
   useEffect(() => {
     const map = mapRef.current;
     const layer = markersLayerRef.current;
     if (!map || !layer) return;
 
     layer.clearLayers();
-    const dispersed = spreadOverlappingCoords(listings);
 
     dispersed.forEach(({ item, lat, lng }) => {
       const isSelected = item.id === selectedId;
@@ -118,38 +146,18 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect }: Prop
       const bg = isSelected
         ? '#0f172a'
         : item.is_vip
-        ? 'linear-gradient(135deg,#f59e0b,#d97706)'
+        ? '#d97706'
         : item.listing_type === 'sale'
         ? '#0284c7'
         : '#059669';
       const border = isSelected ? '#10b981' : item.is_vip ? '#fef3c7' : '#ffffff';
-      const scale = isSelected ? 'scale(1.18)' : 'scale(1)';
       const badge = item.is_vip ? '★ ' : '';
 
       const icon = L.divIcon({
         className: 'custom-price-pin',
-        html: `
-          <div style="
-            background:${bg};
-            color:#ffffff;
-            border:2px solid ${border};
-            padding:4px 9px;
-            border-radius:10px;
-            font-weight:800;
-            font-size:11.5px;
-            white-space:nowrap;
-            box-shadow:0 5px 15px rgba(0,0,0,0.28);
-            transform:${scale};
-            transition:transform 0.2s ease;
-            display:inline-flex;
-            align-items:center;
-            gap:3px;
-            font-family:sans-serif;
-            direction:rtl;
-          ">${badge}${shortPrice}</div>
-        `,
+        html: `<div style="background:${bg};color:#fff;border:2px solid ${border};padding:4px 8px;border-radius:9px;font-weight:800;font-size:11px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.25);display:inline-flex;align-items:center;gap:3px;font-family:sans-serif;direction:rtl;">${badge}${shortPrice}</div>`,
         iconSize: [0, 0],
-        iconAnchor: [34, 15],
+        iconAnchor: [34, 14],
       });
 
       const marker = L.marker([lat, lng], {
@@ -157,20 +165,37 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect }: Prop
         zIndexOffset: isSelected ? 1000 : item.is_vip ? 500 : 100,
       });
 
-      marker.on('click', () => onSelect(item));
+      marker.on('click', () => onSelectRef.current(item));
       marker.addTo(layer);
     });
+  }, [dispersed, selectedId]);
 
-    if (selectedId) {
-      const target = dispersed.find((x) => x.item.id === selectedId);
-      if (target) {
-        map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 14), { duration: 0.55 });
+  // تحريك الكاميرا بهدوء وبدون أنيميشن ثقيل على الموبايل لمنع انهيار iOS Safari
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !selectedId) return;
+
+    const target = dispersedRef.current.find((x) => x.item.id === selectedId);
+    if (!target) return;
+
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    const nextZoom = Math.max(map.getZoom(), 14);
+    try {
+      if (isMobile) {
+        map.setView([target.lat, target.lng], nextZoom, { animate: false });
+      } else {
+        map.panTo([target.lat, target.lng], { animate: true, duration: 0.4 });
       }
+    } catch {
+      // تجاهل أي تعارض حركي
     }
-  }, [listings, selectedId, onSelect]);
+  }, [selectedId]);
 
   const handleRecenter = () => {
-    mapRef.current?.flyTo([30.5085, 47.81], 12, { duration: 0.6 });
+    const map = mapRef.current;
+    if (!map) return;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    map.setView(BASRA_CENTER, 12, { animate: !isMobile });
   };
 
   return (
