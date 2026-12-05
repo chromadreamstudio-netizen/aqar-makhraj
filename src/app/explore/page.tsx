@@ -345,7 +345,7 @@ export default function ExploreMapPage() {
 
                 <a
                   href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                    `مرحباً عقار مخرج، أنا مهتم بالعرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)}. أرجو التأكد من توفره وترتيب المعاينة.`
+                    `مرحباً عقار مخرج، أنا مهتم بالعرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]. أرجو التأكد من توفره وترتيب المعاينة.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
