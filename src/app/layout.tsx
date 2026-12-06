@@ -28,9 +28,6 @@ export const metadata: Metadata = {
     'عقار مخرج',
     'Aqar Makhraj',
   ],
-  alternates: {
-    canonical: '/',
-  },
   verification: {
     google: '72EjEFg8s_4noRf9tNTxDKIVFVHuqc9VB-aua5LtXho',
   },
