@@ -659,7 +659,7 @@ export default function ServicesPage() {
               <span className="text-emerald-400">قبل ما تحچي ويه أي مقاول!</span>
             </h1>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              أدخل تفاصيل مشروعك واحصل فوراً على **مقايسة مفصّلة** (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع **تشخيص هندسي ذكي** يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، يرتّب لك فريقنا **3 عروض حقيقية** مجاناً وبـ 0% عمولة عليك.
+              أدخل تفاصيل مشروعك واحصل فوراً على <strong className="text-white">مقايسة مفصّلة</strong> (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع <strong className="text-white">تشخيص هندسي ذكي</strong> يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، يرتّب لك فريقنا <strong className="text-emerald-300">3 عروض حقيقية</strong> مجاناً وبـ 0% عمولة عليك.
             </p>
 
             <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
@@ -1101,7 +1101,7 @@ export default function ServicesPage() {
                         تم حفظ مقايستك وإبلاغ فريقنا بالبصرة!
                       </h4>
                       <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
-                        سيتواصل معك أستاذ حسين قريباً — وإذا كنت مستعجلاً وتريد إرسال **بطاقة مشروعك الجاهزة** له الآن مباشرة بالواتساب اضغط الزر أدناه:
+                        سيتواصل معك أستاذ حسين قريباً — وإذا كنت مستعجلاً وتريد إرسال <strong className="text-emerald-950">بطاقة مشروعك الجاهزة</strong> له الآن مباشرة بالواتساب اضغط الزر أدناه:
                       </p>
                       <a
                         href={buildProjectCardWaUrl(phone)}
