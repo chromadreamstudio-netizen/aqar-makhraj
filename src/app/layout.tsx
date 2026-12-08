@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import MetaPixel from '@/components/MetaPixel';
 import './globals.css';
 
 const SITE_URL = 'https://aqarmakhraj.com';
@@ -99,6 +100,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl">
       <body className="bg-slate-50 text-slate-900 antialiased selection:bg-emerald-200 selection:text-emerald-950">
+        <MetaPixel />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
