@@ -11,42 +11,98 @@ import {
   notifyLead,
 } from '../../lib/basraData';
 
-const SERVICE_TYPES = [
+type ServiceId =
+  | 'finishing'
+  | 'building'
+  | 'solar'
+  | 'ac'
+  | 'kitchen'
+  | 'waterproofing';
+
+type ZoneKey =
+  | 'premium_center'
+  | 'salty_humid'
+  | 'zubair_west'
+  | 'standard_basra';
+
+interface DistrictProfile {
+  zoneKey: ZoneKey;
+  factor: number;
+  badge: string;
+  engineeringNote: string;
+}
+
+interface EstimateBreakdown {
+  minUsd: number;
+  maxUsd: number;
+  materialsMin: number;
+  materialsMax: number;
+  laborMin: number;
+  laborMax: number;
+  contingencyMin: number;
+  contingencyMax: number;
+  durationDays: string;
+  unitLabel: string;
+  scopeLabel: string;
+  finishLabel: string;
+  districtProfile: DistrictProfile;
+}
+
+interface AiAdvice {
+  areaInsight: string;
+  contractorTrap: string;
+  smartTip: string;
+  qualifyingQuestion: string;
+}
+
+const SERVICE_TYPES: Array<{
+  id: ServiceId;
+  label: string;
+  icon: string;
+  desc: string;
+  defaultQty: string;
+}> = [
   {
     id: 'finishing',
     label: 'تشطيب وترميم بيت / شقة',
     icon: '🏗️',
     desc: 'صبغ، سيراميك، سقوف ثانوية، صحيات وتجديد شامل',
+    defaultQty: '150',
   },
   {
     id: 'building',
     label: 'بناء هيكل / بتلو / محلات',
     icon: '🧱',
-    desc: 'إعداد أرض وبتلو، بناء بلوك طابق أو طابقين، أو محلات تجارية',
+    desc: 'إعداد أرض وبتلو، بناء بلوك طابق أو طابقين، أو محلات',
+    defaultQty: '150',
   },
   {
     id: 'solar',
     label: 'منظومة طاقة شمسية',
     icon: '☀️',
     desc: 'ألواح + إنفرتر + بطاريات ليثيوم لكهرباء 24 ساعة',
+    defaultQty: '15',
   },
   {
     id: 'ac',
     label: 'سبالت وتبريد مركزي',
     icon: '❄️',
     desc: 'تأسيس وتجهيز سبالت وتبريد لصيف البصرة الـ 52°',
+    defaultQty: '4',
   },
   {
     id: 'kitchen',
     label: 'مطابخ حديثة وشبابيك PVC',
     icon: '🪟',
     desc: 'تفصيل مطابخ عصرية وشبابيك PVC عازلة للحر والغبار',
+    defaultQty: '8',
   },
   {
     id: 'waterproofing',
     label: 'عزل أسطح (إيزوكام وشتايكر)',
     icon: '🛡️',
     desc: 'إيزوكام / شتايكر / فوم ضد الحر والرطوبة والمطر',
+    defaultQty: '150',
   },
 ];
 
@@ -54,6 +110,7 @@ const ALL_BASRA_AREAS = Array.from(
   new Set([
     ...BASRA_DISTRICTS.map((d) => d.name),
     'التحسينية',
+    'النجيبية',
     'مناوي باشا',
     'مناوي لجم',
     'كوت الحجاج',
@@ -72,6 +129,56 @@ const ALL_BASRA_AREAS = Array.from(
 
 const DEFAULT_DISTRICT =
   BASRA_DISTRICTS[6]?.name || BASRA_DISTRICTS[0]?.name || 'الجزائر';
+
+function getDistrictProfile(districtName: string): DistrictProfile {
+  const n = districtName || '';
+  if (
+    n.includes('مجمع') ||
+    n.includes('مدينة عين') ||
+    n.includes('الجزائر') ||
+    n.includes('العشار') ||
+    n.includes('البراضعية') ||
+    n.includes('الطويسة') ||
+    n.includes('الحكيمية') ||
+    n.includes('مناوي باشا')
+  ) {
+    return {
+      zoneKey: 'premium_center',
+      factor: 1.06,
+      badge: 'معامل المركز والمجمعات (+6%)',
+      engineeringNote: 'ضوابط دخول المواد والأجور أعلى قليلاً بالمركز والمجمعات',
+    };
+  }
+  if (
+    n.includes('شط العرب') ||
+    n.includes('التنومة') ||
+    n.includes('أبي الخصيب') ||
+    n.includes('حمدان') ||
+    n.includes('الفاو') ||
+    n.includes('أم قصر')
+  ) {
+    return {
+      zoneKey: 'salty_humid',
+      factor: 1.04,
+      badge: 'معامل الرطوبة والأملاح (+4%)',
+      engineeringNote: 'تربة عالية الرطوبة والأملاح — يُنصح بإسمنت مقاوم وعزل مضبوط',
+    };
+  }
+  if (n.includes('الزبير') || n.includes('القرنة')) {
+    return {
+      zoneKey: 'zubair_west',
+      factor: 0.94,
+      badge: 'معامل الزبير والأقضية (-6%)',
+      engineeringNote: 'قرب مقالع السبيس ومواد البناء يخفض كلفة النقل والعمل',
+    };
+  }
+  return {
+    zoneKey: 'standard_basra',
+    factor: 1.0,
+    badge: 'متوسط سوق البصرة القياسي',
+    engineeringNote: 'تسعير قياسي حسب متوسط أسعار المواد والخلفات داخل البصرة',
+  };
+}
 
 function normalizeIraqiPhone(raw: string): string {
   const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
@@ -120,128 +227,329 @@ function trackMetaEvent(
 export default function ServicesPage() {
   const calculatorRef = useRef<HTMLDivElement>(null);
 
-  const [step, setStep] = useState(1);
-  const [serviceType, setServiceType] = useState('finishing');
+  const [step, setStep] = useState<1 | 2>(1);
+  const [serviceType, setServiceType] = useState<ServiceId>('finishing');
   const [district, setDistrict] = useState(DEFAULT_DISTRICT);
-  const [space, setSpace] = useState('150');
+
+  // قياس حقيقي متغير حسب الخدمة
+  const [quantity, setQuantity] = useState('150');
+  const [floors, setFloors] = useState('1');
   const [currentCondition, setCurrentCondition] = useState('old');
   const [buildScope, setBuildScope] = useState('structure_2');
+  const [landLevel, setLandLevel] = useState('normal');
+  const [acTonnage, setAcTonnage] = useState('2ton');
+  const [waterproofType, setWaterproofType] = useState('isogam_double');
   const [desiredFinish, setDesiredFinish] = useState('deluxe');
   const [includeSolar, setIncludeSolar] = useState(false);
-  const [notes, setNotes] = useState('');
-  const [phone, setPhone] = useState('');
-  const [websiteTrap, setWebsiteTrap] = useState(''); // Honeypot لمكافحة السبام
 
-  const [estimatedMin, setEstimatedMin] = useState(0);
-  const [estimatedMax, setEstimatedMax] = useState(0);
+  // ملاحظة العميل في الخطوة 1 ليحللها وكيل الذكاء الاصطناعي
+  const [projectDetails, setProjectDetails] = useState('');
+
+  // نتائج الحاسبة الهجينة + وكيل Gemini
+  const [breakdown, setBreakdown] = useState<EstimateBreakdown | null>(null);
+  const [aiAdvice, setAiAdvice] = useState<AiAdvice | null>(null);
+  const [aiSource, setAiSource] = useState<'gemini' | 'local_engine' | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+
+  // بيانات التسليم لحسين
+  const [phone, setPhone] = useState('');
+  const [extraAnswer, setExtraAnswer] = useState('');
+  const [websiteTrap, setWebsiteTrap] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const cleanAdminWa = normalizeIraqiPhone(String(ADMIN_WHATSAPP || '9647726394755'));
+  const cleanAdminWa = normalizeIraqiPhone(
+    String(ADMIN_WHATSAPP || '9647726394755')
+  );
 
-  const calculateEstimate = (e: React.FormEvent) => {
+  const handleSelectService = (id: ServiceId) => {
+    setServiceType(id);
+    setFormError('');
+    const found = SERVICE_TYPES.find((s) => s.id === id);
+    if (found) setQuantity(found.defaultQty);
+  };
+
+  const calculateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    const area = Number(space) || 0;
-    if (area < 20 || area > 5000) {
-      setFormError('يرجى إدخال مساحة صحيحة بين 20 و 5000 متر مربع.');
-      return;
-    }
 
-    let minTotal = 0;
-    let maxTotal = 0;
+    const qty = Number(quantity) || 0;
+    const districtProfile = getDistrictProfile(district);
 
-    if (serviceType === 'finishing') {
-      let rate = 110;
-      if (currentCondition === 'skeleton') {
-        rate =
-          desiredFinish === 'commercial'
-            ? 95
-            : desiredFinish === 'deluxe'
-            ? 150
-            : 225;
-      } else if (currentCondition === 'old') {
-        rate =
-          desiredFinish === 'commercial'
-            ? 110
-            : desiredFinish === 'deluxe'
-            ? 170
-            : 250;
-      } else {
-        rate =
-          desiredFinish === 'commercial'
-            ? 50
-            : desiredFinish === 'deluxe'
-            ? 85
-            : 130;
-      }
-      minTotal = area * rate * 0.88;
-      maxTotal = area * rate * 1.12;
-      if (includeSolar) {
-        minTotal += 2800;
-        maxTotal += 4200;
-      }
-    } else if (serviceType === 'building') {
-      if (buildScope === 'betlo') {
-        // إعداد أرض ودفن وحدل وبتلو بالبصرة
-        minTotal = area * 55;
-        maxTotal = area * 95;
-      } else if (buildScope === 'structure_1') {
-        // هيكل أسود طابق واحد
-        minTotal = area * 230;
-        maxTotal = area * 310;
-      } else if (buildScope === 'structure_2') {
-        // هيكل طابق واحد بأساس يتحمل طابقين
-        minTotal = area * 265;
-        maxTotal = area * 355;
-      } else {
-        // محلات تجارية هيكل أو تسليم مفتاح مبدئي
-        minTotal = area * 260;
-        maxTotal = area * 390;
+    // التحقق من نطاق القياس حسب الخدمة
+    if (serviceType === 'finishing' || serviceType === 'building' || serviceType === 'waterproofing') {
+      if (qty < 20 || qty > 5000) {
+        setFormError('يرجى إدخال مساحة صحيحة بين 20 و 5000 متر مربع.');
+        return;
       }
     } else if (serviceType === 'solar') {
-      const kwFactor = area <= 120 ? 1 : area <= 220 ? 1.45 : 2;
-      minTotal = 2600 * kwFactor;
-      maxTotal = 3800 * kwFactor;
+      if (qty < 5 || qty > 60) {
+        setFormError('يرجى اختيار قدرة منظومة صحيحة بين 5 و 60 أمبير.');
+        return;
+      }
     } else if (serviceType === 'ac') {
-      const units = Math.max(2, Math.round(area / 35));
-      minTotal = units * 480;
-      maxTotal = units * 750;
+      if (qty < 1 || qty > 30) {
+        setFormError('يرجى إدخال عدد أجهزة سبلت صحيح بين 1 و 30.');
+        return;
+      }
     } else if (serviceType === 'kitchen') {
-      minTotal =
-        desiredFinish === 'commercial'
-          ? 1600
-          : desiredFinish === 'deluxe'
-          ? 2800
-          : 4500;
-      maxTotal = minTotal * 1.35;
-    } else {
-      minTotal = area * 12;
-      maxTotal = area * 20;
+      if (qty < 2 || qty > 60) {
+        setFormError('يرجى إدخال عدد أمتار طولية صحيح بين 2 و 60 متراً.');
+        return;
+      }
     }
 
-    setEstimatedMin(Math.round(minTotal));
-    setEstimatedMax(Math.round(maxTotal));
+    let baseMin = 0;
+    let baseMax = 0;
+    let matShare = 0.62;
+    let laborShare = 0.28;
+    let durationDays = '15 - 25 يوم';
+    let unitLabel = 'م²';
+    let scopeLabel = '';
+    const finishLabel =
+      desiredFinish === 'commercial'
+        ? 'اقتصادي'
+        : desiredFinish === 'deluxe'
+        ? 'درجة أولى'
+        : 'VIP فاخر';
+
+    const floorNum = Math.max(1, Number(floors) || 1);
+
+    if (serviceType === 'finishing') {
+      const effectiveArea = qty * floorNum;
+      let rate = 120;
+      if (currentCondition === 'skeleton') {
+        rate = desiredFinish === 'commercial' ? 95 : desiredFinish === 'deluxe' ? 155 : 230;
+        scopeLabel = `تشطيب من الهيكل (${floorNum === 1 ? 'طابق واحد' : `${floorNum} طوابق`})`;
+        durationDays = effectiveArea > 220 ? '45 - 75 يوم' : '30 - 50 يوم';
+      } else if (currentCondition === 'old') {
+        rate = desiredFinish === 'commercial' ? 115 : desiredFinish === 'deluxe' ? 175 : 255;
+        scopeLabel = `ترميم وتجديد شامل (${floorNum === 1 ? 'طابق واحد' : `${floorNum} طوابق`})`;
+        durationDays = effectiveArea > 220 ? '40 - 65 يوم' : '25 - 45 يوم';
+      } else {
+        rate = desiredFinish === 'commercial' ? 50 : desiredFinish === 'deluxe' ? 85 : 135;
+        scopeLabel = `ترميم جزئي (${floorNum === 1 ? 'طابق واحد' : `${floorNum} طوابق`})`;
+        durationDays = '10 - 20 يوم';
+      }
+      baseMin = effectiveArea * rate * 0.88;
+      baseMax = effectiveArea * rate * 1.12;
+      if (includeSolar) {
+        baseMin += 3200;
+        baseMax += 4400;
+      }
+      matShare = 0.58;
+      laborShare = 0.32;
+      unitLabel = floorNum > 1 ? `م² × ${floorNum} طوابق` : 'م²';
+    } else if (serviceType === 'building') {
+      const landFactor = landLevel === 'low' ? 1.12 : 1.0;
+      if (buildScope === 'betlo') {
+        baseMin = qty * 58 * landFactor;
+        baseMax = qty * 95 * landFactor;
+        scopeLabel =
+          landLevel === 'low'
+            ? 'إعداد أرض منخفضة + دفن وحدل وبتلو يتحمل طابقين'
+            : 'إعداد أرض ودفن وحدل وبتلو يتحمل طابقين';
+        durationDays = '12 - 20 يوم';
+        matShare = 0.65;
+        laborShare = 0.25;
+      } else if (buildScope === 'structure_1') {
+        baseMin = qty * 230 * landFactor;
+        baseMax = qty * 310 * landFactor;
+        scopeLabel = 'بناء هيكل أسود طابق واحد (كرستة وعمل)';
+        durationDays = '45 - 65 يوم';
+        matShare = 0.66;
+        laborShare = 0.24;
+      } else if (buildScope === 'structure_2') {
+        baseMin = qty * 265 * landFactor;
+        baseMax = qty * 355 * landFactor;
+        scopeLabel = 'بناء هيكل طابق واحد بأساس يتحمل طابقين';
+        durationDays = '50 - 75 يوم';
+        matShare = 0.66;
+        laborShare = 0.24;
+      } else {
+        baseMin = qty * 260 * landFactor;
+        baseMax = qty * 385 * landFactor;
+        scopeLabel = 'بناء محلات تجارية (هيكل وأساس)';
+        durationDays = '40 - 65 يوم';
+        matShare = 0.64;
+        laborShare = 0.26;
+      }
+      unitLabel = 'م²';
+    } else if (serviceType === 'solar') {
+      // تسعير واقعي بالأمبير في البصرة (بطاريات ليثيوم + إنفرتر هجين + ألواح)
+      const perAmpMin = qty <= 10 ? 250 : qty <= 20 ? 225 : 205;
+      const perAmpMax = qty <= 10 ? 330 : qty <= 20 ? 295 : 270;
+      baseMin = qty * perAmpMin;
+      baseMax = qty * perAmpMax;
+      unitLabel = 'أمبير';
+      scopeLabel = `منظومة طاقة شمسية ${qty} أمبير مع بطاريات ليثيوم`;
+      durationDays = '2 - 4 أيام';
+      matShare = 0.78;
+      laborShare = 0.14;
+    } else if (serviceType === 'ac') {
+      const unitPrices: Record<string, [number, number, string]> = {
+        '1.5ton': [420, 580, 'سبالت 1.5 طن إنفرتر T3'],
+        '2ton': [530, 740, 'سبالت 2 طن إنفرتر T3'],
+        '3ton': [780, 1080, 'سبالت 3 طن كنتوري/إنفرتر'],
+        duct: [1150, 1650, 'تبريد مخفي / دكت مركزي'],
+      };
+      const [uMin, uMax, uLabel] = unitPrices[acTonnage] || unitPrices['2ton'];
+      baseMin = qty * uMin;
+      baseMax = qty * uMax;
+      unitLabel = 'جهاز';
+      scopeLabel = `${qty} × ${uLabel} (تجهيز وتأسيس نحاس)`;
+      durationDays = qty <= 4 ? '1 - 3 أيام' : '4 - 7 أيام';
+      matShare = 0.76;
+      laborShare = 0.16;
+    } else if (serviceType === 'kitchen') {
+      const perMeter =
+        desiredFinish === 'commercial'
+          ? [180, 240]
+          : desiredFinish === 'deluxe'
+          ? [270, 360]
+          : [400, 560];
+      baseMin = qty * perMeter[0];
+      baseMax = qty * perMeter[1];
+      unitLabel = 'متر طولي';
+      scopeLabel = `تفصيل مطابخ حديثة / شبابيك PVC (${finishLabel})`;
+      durationDays = '12 - 20 يوم';
+      matShare = 0.65;
+      laborShare = 0.25;
+    } else {
+      const rates: Record<string, [number, number, string]> = {
+        isogam_single: [9, 14, 'إيزوكام طبقة واحدة مع برايمر'],
+        isogam_double: [14, 21, 'إيزوكام طبقتين مضاعف ضد الرطوبة'],
+        foam_shtayger: [19, 28, 'عزل حراري ومائي (فوم / شتايكر)'],
+      };
+      const [rMin, rMax, rLabel] = rates[waterproofType] || rates.isogam_double;
+      baseMin = qty * rMin;
+      baseMax = qty * rMax;
+      unitLabel = 'م² سطح';
+      scopeLabel = rLabel;
+      durationDays = '2 - 4 أيام';
+      matShare = 0.64;
+      laborShare = 0.26;
+    }
+
+    // تطبيق معامل منطقة البصرة الحقيقي
+    const finalMin = Math.round(baseMin * districtProfile.factor);
+    const finalMax = Math.round(baseMax * districtProfile.factor);
+    const contShare = Math.max(0.08, 1 - matShare - laborShare);
+
+    const nextBreakdown: EstimateBreakdown = {
+      minUsd: finalMin,
+      maxUsd: finalMax,
+      materialsMin: Math.round(finalMin * matShare),
+      materialsMax: Math.round(finalMax * matShare),
+      laborMin: Math.round(finalMin * laborShare),
+      laborMax: Math.round(finalMax * laborShare),
+      contingencyMin: Math.round(finalMin * contShare),
+      contingencyMax: Math.round(finalMax * contShare),
+      durationDays,
+      unitLabel,
+      scopeLabel,
+      finishLabel,
+      districtProfile,
+    };
+
+    setBreakdown(nextBreakdown);
+    setAiAdvice(null);
+    setAiSource(null);
+    setAiLoading(true);
+    setIsSuccess(false);
     setStep(2);
 
     trackMetaEvent('ViewContent', {
-      content_name: `calculator_${serviceType}`,
+      content_name: `hybrid_calc_${serviceType}`,
       district,
-      value: Math.round(minTotal),
+      value: finalMin,
       currency: 'USD',
     });
 
     setTimeout(() => {
       calculatorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
+
+    // استدعاء وكيل Gemini الهندسي في الخلفية فوراً
+    const svcLabel =
+      SERVICE_TYPES.find((s) => s.id === serviceType)?.label || serviceType;
+
+    try {
+      const res = await fetch('/api/estimate-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serviceType,
+          serviceLabel: svcLabel,
+          district,
+          zoneKey: districtProfile.zoneKey,
+          districtNote: districtProfile.engineeringNote,
+          quantity: qty,
+          unitLabel,
+          scopeLabel,
+          finishLabel,
+          includeSolar: serviceType === 'solar' ? true : includeSolar,
+          estimatedMinUsd: finalMin,
+          estimatedMaxUsd: finalMax,
+          durationDays,
+          userNotes: projectDetails.trim(),
+        }),
+      });
+
+      if (res.ok) {
+        const data = (await res.json()) as {
+          ok?: boolean;
+          source?: 'gemini' | 'local_engine';
+          advice?: AiAdvice;
+        };
+        if (data.ok && data.advice) {
+          setAiAdvice(data.advice);
+          setAiSource(data.source || 'local_engine');
+        }
+      }
+    } catch {
+      // في حال انقطاع الشبكة، تبقى المقايسة الهندسية كاملة ويعمل التحويل للواتساب بسلاسة
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const selectedServiceLabel =
+    SERVICE_TYPES.find((s) => s.id === serviceType)?.label || 'تشطيب وترميم';
+
+  const buildProjectCardWaUrl = (customerPhone?: string) => {
+    if (!breakdown) return `[https://wa.me/$](https://wa.me/$){cleanAdminWa}`;
+    const lines = [
+      'السلام عليكم أستاذ حسين (فريق عقار مَخْرَج بالبصرة) 👋',
+      'استخدمت الحاسبة الهندسية الذكية بالموقع وأريد 3 عروض أسعار واضحة ومجانية لهذا المشروع:',
+      '━━━━━━━━━━━━━━━',
+      `🛠️ الخدمة: ${selectedServiceLabel}`,
+      `📍 المنطقة: ${district}`,
+      `📐 القياس والتفصيل: ${quantity} ${breakdown.unitLabel} — ${breakdown.scopeLabel}`,
+      `💰 المقايسة التقديرية: $${breakdown.minUsd.toLocaleString('en-US')} إلى $${breakdown.maxUsd.toLocaleString('en-US')} (تقريباً ${formatIqdFromUsd(breakdown.minUsd)} - ${formatIqdFromUsd(breakdown.maxUsd)} د.ع)`,
+      `⏱️ المدة المتوقعة: ${breakdown.durationDays}`,
+    ];
+    if (projectDetails.trim()) {
+      lines.push(`📝 تفاصيل المكان: ${projectDetails.trim()}`);
+    }
+    if (extraAnswer.trim()) {
+      lines.push(`💬 إجابتي/موعد التنفيذ: ${extraAnswer.trim()}`);
+    }
+    if (customerPhone) {
+      lines.push(`📱 رقمي المسجّل: ${customerPhone}`);
+    }
+    lines.push('━━━━━━━━━━━━━━━');
+    lines.push('بانتظار ترتيب العروض الثلاثة من الشركات المعتمدة 👍');
+
+    return `[https://wa.me/$](https://wa.me/$){cleanAdminWa}?text=${encodeURIComponent(lines.join('\n'))}`;
   };
 
   const handleSubmitLead = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (!breakdown) return;
 
-    // إيقاف سبام البوتات بصمت
     if (websiteTrap.trim()) {
       setIsSuccess(true);
       return;
@@ -255,21 +563,38 @@ export default function ServicesPage() {
 
     setIsSubmitting(true);
 
-    const svcObj = SERVICE_TYPES.find((s) => s.id === serviceType);
+    const combinedNotes = [
+      `القياس: ${quantity} ${breakdown.unitLabel}`,
+      `التفصيل: ${breakdown.scopeLabel}`,
+      `المدة: ${breakdown.durationDays}`,
+      projectDetails.trim() ? `وصف العميل: ${projectDetails.trim()}` : '',
+      extraAnswer.trim() ? `إجابة التأهيل: ${extraAnswer.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
     const effectiveCondition =
-      serviceType === 'building' ? buildScope : currentCondition;
+      serviceType === 'building'
+        ? `${buildScope}_${landLevel}`
+        : serviceType === 'ac'
+        ? acTonnage
+        : serviceType === 'waterproofing'
+        ? waterproofType
+        : serviceType === 'solar'
+        ? `${quantity}_amp`
+        : `${currentCondition}_${floors}f`;
 
     const { error } = await supabase.from('service_requests').insert([
       {
         service_type: serviceType,
         district,
-        area_sqm: Number(space) || 0,
+        area_sqm: Number(quantity) || 0,
         current_condition: effectiveCondition,
         finish_level: desiredFinish,
         include_solar: serviceType === 'solar' ? true : includeSolar,
-        estimated_min_usd: estimatedMin,
-        estimated_max_usd: estimatedMax,
-        notes: notes.trim() || null,
+        estimated_min_usd: breakdown.minUsd,
+        estimated_max_usd: breakdown.maxUsd,
+        notes: combinedNotes.slice(0, 600),
         phone_number: normalizedPhone,
         status: 'new',
       },
@@ -277,78 +602,80 @@ export default function ServicesPage() {
 
     if (!error) {
       trackMetaEvent('Lead', {
-        content_name: svcObj?.label || serviceType,
+        content_name: selectedServiceLabel,
         district,
-        value: estimatedMin,
+        value: breakdown.minUsd,
         currency: 'USD',
       });
 
       await notifyLead({
-        category: `🛠️ طلب ${svcObj?.label || serviceType} (عميل حاسبة التكلفة)`,
-        summary: `المنطقة: ${district} | المساحة: ${space}م² | التقدير: $${estimatedMin.toLocaleString()} - $${estimatedMax.toLocaleString()}`,
-        extra: `التفصيل: ${effectiveCondition} | المستوى: ${desiredFinish} | طاقة شمسية: ${
-          includeSolar || serviceType === 'solar' ? 'نعم' : 'لا'
-        } ${notes ? '| ملاحظات: ' + notes : ''}`,
+        category: `🤖 طلب حاسبة ذكية — ${selectedServiceLabel}`,
+        summary: `المنطقة: ${district} | القياس: ${quantity} ${breakdown.unitLabel} | التقدير: $${breakdown.minUsd.toLocaleString()} - $${breakdown.maxUsd.toLocaleString()}`,
+        extra: combinedNotes.slice(0, 350),
         phone: normalizedPhone,
       });
     }
 
     setIsSubmitting(false);
     if (error) {
-      setFormError('حدث خطأ مؤقت أثناء الحفظ، جرب مرة ثانية أو راسلنا واتساب مباشرة.');
+      setFormError('حدث خطأ مؤقت أثناء الحفظ، يمكنك مراسلة حسين بالبطاقة الجاهزة مباشرة أدناه.');
     } else {
       setIsSuccess(true);
     }
   };
 
-  const selectedServiceLabel =
-    SERVICE_TYPES.find((s) => s.id === serviceType)?.label || 'تشطيب وترميم';
-
-  const waConfirmUrl = `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(
-    `السلام عليكم فريق عقار مَخْرَج بالبصرة، حسبت تكلفة (${selectedServiceLabel}) في (${district}) بمساحة ${space}م² (التقدير بين $${estimatedMin.toLocaleString()} و$${estimatedMax.toLocaleString()})، وأريد أستلم 3 عروض أسعار واضحة ومجانية.`
-  )}`;
-
-  const waQuickVoiceUrl = `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(
+  const waQuickVoiceUrl = `[https://wa.me/$](https://wa.me/$){cleanAdminWa}?text=${encodeURIComponent(
     `السلام عليكم فريق عقار مَخْرَج، أريد 3 عروض أسعار لمشروع (${selectedServiceLabel}) في البصرة - ${district}، راح أدزلكم التفاصيل ببصمة صوتية:`
   )}`;
 
+  const qtyMeta = (() => {
+    switch (serviceType) {
+      case 'solar':
+        return { label: '3. القدرة المطلوبة (أمبير)', placeholder: '15', min: 5, max: 60 };
+      case 'ac':
+        return { label: '3. عدد أجهزة السبلت', placeholder: '4', min: 1, max: 30 };
+      case 'kitchen':
+        return { label: '3. طول المطبخ / الشبابيك (متر طولي)', placeholder: '8', min: 2, max: 60 };
+      case 'waterproofing':
+        return { label: '3. مساحة السطح (م²)', placeholder: '150', min: 20, max: 5000 };
+      default:
+        return { label: '3. مساحة الأرض أو الطابق (م²)', placeholder: '150', min: 20, max: 5000 };
+    }
+  })();
+
   return (
     <main className="min-h-screen bg-slate-950 text-white font-sans overflow-x-hidden" dir="rtl">
-      <Navbar />
+      <Navbar/>
 
       <section className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 lg:py-14">
-        {/* القسم الرئيسي في الصدارة مباشرة: الوعد + حاسبة التكلفة */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
-          {/* العمود الأيمن: العنوان وضمانات العميل */}
+          {/* العمود الأيمن: الوعد والقيمة الحقيقية للعميل */}
           <div className="lg:col-span-5 space-y-4 sm:space-y-5">
             <span className="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-extrabold px-3.5 py-1.5 rounded-full text-xs">
-              🧮 حاسبة التكلفة المجانية لأهل البصرة — 0% عمولة عليك
+              🤖 حاسبة البصرة الهندسية + مستشار ذكاء اصطناعي — مجاناً 100%
             </span>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black leading-tight">
-              لا تقبل أول سعر من مقاول..{' '}
-              <span className="text-emerald-400">
-                قارن 3 عروض واضحة من شركات موثّقة بالبصرة!
-              </span>
+              اعرف المقايسة العادلة لمنطقتك بالبصرة..{' '}
+              <span className="text-emerald-400">قبل ما تحچي ويه أي مقاول!</span>
             </h1>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              احسب التكلفة التقريبية لبناء هيكل، ترميم بيت، طاقة شمسية، سبالت، مطابخ أو إيزوكام خلال 10 ثوانٍ — ثم استلم 3 تسعيرات مفصّلة (بالمواد ومدة التنفيذ والضمان) مجاناً وبدون أي التزام.
+              أدخل تفاصيل مشروعك واحصل فوراً على **مقايسة مفصّلة** (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع **تشخيص هندسي ذكي** يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، يرتّب لك فريقنا **3 عروض حقيقية** مجاناً وبـ 0% عمولة عليك.
             </p>
 
-            {/* خطوات العمل الواضحة للعميل */}
             <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
-              <div className="text-xs font-black text-amber-400">كيف نحميك من فوضى الأسعار؟</div>
+              <div className="text-xs font-black text-amber-400">ماذا تحصل عليه خلال 15 ثانية؟</div>
               <div className="space-y-2 text-xs sm:text-sm text-slate-300">
                 <div className="flex items-start gap-2.5">
                   <span className="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-md text-xs">1</span>
-                  <span>تحسب النطاق السعري العادل بالبصرة من الحاسبة المجانية.</span>
+                  <span>مقايسة مقسّمة (الكرستة، أجور العمل، النقل والهدر، وعدد الأيام) وفق معامل منطقتك.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <span className="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-md text-xs">2</span>
-                  <span>فريقنا الهندسي يجمع لك 3 عروض مكتوبة وموحدة المواصفات.</span>
+                  <span>تحليل من المستشار الهندسي الذكي ينبّهك لطبيعة تربة/أجواء منطقتك وأفخاخ المقاولين.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <span className="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-md text-xs">3</span>
-                  <span>تختار الأنسب براحتك — ورقمك محفوظ لدينا لا يُنشر للعامة.</span>
+                  <span>بطاقة مشروع جاهزة للتحويل إلى واتساب حسين لجمع 3 عروض مكتوبة من شركات معتمدة.</span>
                 </div>
               </div>
             </div>
@@ -358,61 +685,30 @@ export default function ServicesPage() {
                 <div className="text-xl sm:text-2xl mb-1">🛡️</div>
                 <h3 className="font-bold text-xs sm:text-sm mb-1">شركات ومقاولون مدققون</h3>
                 <p className="text-[11px] sm:text-xs text-slate-400 leading-relaxed">
-                  نختار لك جهات لها أعمال فعلية ومعروفة داخل البصرة.
+                  نتعامل ويه جهات لها شغل فعلي ومعروف بالبصرة.
                 </p>
               </div>
               <div className="bg-slate-900 border border-slate-800 p-3.5 sm:p-4 rounded-2xl">
                 <div className="text-xl sm:text-2xl mb-1">🔒</div>
                 <h3 className="font-bold text-xs sm:text-sm mb-1">خصوصية كاملة لرقمك</h3>
                 <p className="text-[11px] sm:text-xs text-slate-400 leading-relaxed">
-                  لا مكالمات عشوائية ولا إزعاج — التواصل منظّم عبر فريقنا أولاً.
+                  لا مكالمات عشوائية — رقمك محفوظ ويُنسّق عبر فريقنا فقط.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* العمود الأيسر: الحاسبة التفاعلية */}
+          {/* العمود الأيسر: الحاسبة الهجينة + وكيل الذكاء الاصطناعي */}
           <div ref={calculatorRef} id="calculator" className="lg:col-span-7 scroll-mt-20">
-            <div className="bg-white text-slate-900 p-4 sm:p-8 rounded-3xl shadow-2xl border border-slate-200">
-              {isSuccess ? (
-                <div className="text-center py-6 sm:py-8 space-y-5">
-                  <div className="text-5xl sm:text-6xl">✅</div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-                    تم استلام طلبك بالبصرة بنجاح!
-                  </h2>
-                  <p className="text-slate-600 text-sm font-medium max-w-md mx-auto leading-relaxed">
-                    حتى نرتّب لك أدق 3 عروض أسعار من شركات معتمدة بمنطقتك خلال 24 ساعة، اضغط الزر أدناه لتأكيد الطلب على الواتساب (وتگدر تدزّ صور للموقع أو بصمة صوتية).
-                  </p>
-                  <a
-                    href={waConfirmUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => trackMetaEvent('Contact', { source: 'services_success_wa' })}
-                    className="block sm:inline-block w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold px-8 py-4 rounded-xl shadow-lg transition-all text-base"
-                  >
-                    💬 تأكيد الطلب عبر الواتساب الآن
-                  </a>
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsSuccess(false);
-                        setStep(1);
-                      }}
-                      className="text-slate-500 text-xs font-bold hover:underline py-2"
-                    >
-                      حساب مشروع آخر
-                    </button>
-                  </div>
-                </div>
-              ) : step === 1 ? (
+            <div className="bg-white text-slate-900 p-4 sm:p-7 rounded-3xl shadow-2xl border border-slate-200">
+              {step === 1 ? (
                 <form onSubmit={calculateEstimate} className="space-y-4 sm:space-y-5">
                   <div className="border-b border-slate-100 pb-3.5">
                     <h2 className="text-lg sm:text-2xl font-black text-slate-900">
-                      حاسبة تكلفة البناء والترميم والطاقة بالبصرة
+                      الحاسبة الهندسية الذكية لأسعار البصرة
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
-                      اختر نوع الشغل وأدخل مساحة العقار لتحصل على التقدير الفوري خلال ثوانٍ:
+                      اختر نوع الشغل ومنطقتك لتظهر لك المقايسة المفصّلة وتحليل الذكاء الاصطناعي فوراً:
                     </p>
                   </div>
 
@@ -422,7 +718,7 @@ export default function ServicesPage() {
                     </div>
                   )}
 
-                  {/* اختيار نوع الشغل */}
+                  {/* 1. نوع الشغل */}
                   <div>
                     <label className="block text-xs font-extrabold text-slate-700 mb-2">
                       1. نوع الشغل المطلوب
@@ -432,7 +728,7 @@ export default function ServicesPage() {
                         <button
                           key={svc.id}
                           type="button"
-                          onClick={() => setServiceType(svc.id)}
+                          onClick={() => handleSelectService(svc.id)}
                           className={`text-right p-3.5 rounded-2xl border-2 transition-all active:scale-[0.99] flex items-start gap-3 min-h-[64px] ${
                             serviceType === svc.id
                               ? 'border-emerald-600 bg-emerald-50'
@@ -451,6 +747,7 @@ export default function ServicesPage() {
                     </div>
                   </div>
 
+                  {/* 2 & 3: المنطقة + القياس الحقيقي للخدمة */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
@@ -467,39 +764,107 @@ export default function ServicesPage() {
                           </option>
                         ))}
                       </select>
+                      <p className="text-[11px] text-emerald-700 font-bold mt-1">
+                        📍 {getDistrictProfile(district).badge}
+                      </p>
                     </div>
+
                     <div>
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                        3. مساحة العقار أو السقف (م²)
+                        {qtyMeta.label}
                       </label>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        required
-                        min="20"
-                        max="5000"
-                        value={space}
-                        onChange={(e) => setSpace(e.target.value)}
-                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
-                        placeholder="مثال: 150"
-                      />
+                      {serviceType === 'solar' ? (
+                        <select
+                          value={quantity}
+                          onChange={(e) => setQuantity(e.target.value)}
+                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                        >
+                          <option value="10">10 أمبير (إنارة + ثلاجة + سبلت إنفرتر واحد)</option>
+                          <option value="15">15 أمبير (بيت متوسط + سبلتين إنفرتر)</option>
+                          <option value="20">20 أمبير (بيت عائلي + 3 سبالت إنفرتر)</option>
+                          <option value="30">30 أمبير (بيت كبير / طابقين كاملين)</option>
+                        </select>
+                      ) : (
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          required
+                          min={qtyMeta.min}
+                          max={qtyMeta.max}
+                          value={quantity}
+                          onChange={(e) => setQuantity(e.target.value)}
+                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                          placeholder={qtyMeta.placeholder}
+                        />
+                      )}
                     </div>
                   </div>
 
+                  {/* خيارات مخصصة لكل خدمة */}
                   {serviceType === 'building' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                          4. نوع البناء المطلوب
+                        </label>
+                        <select
+                          value={buildScope}
+                          onChange={(e) => setBuildScope(e.target.value)}
+                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-base outline-none focus:border-emerald-600"
+                        >
+                          <option value="structure_2">هيكل طابق واحد (أساس يتحمل طابقين)</option>
+                          <option value="structure_1">هيكل طابق واحد فقط (كرستة وعمل)</option>
+                          <option value="betlo">إعداد أرض ودفن وحدل وبتلو فقط</option>
+                          <option value="shops">بناء محلات تجارية</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                          5. مستوى الأرض مقارنة بالشارع
+                        </label>
+                        <select
+                          value={landLevel}
+                          onChange={(e) => setLandLevel(e.target.value)}
+                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-base outline-none focus:border-emerald-600"
+                        >
+                          <option value="normal">مساوية للشارع (دفن عادي)</option>
+                          <option value="low">منخفضة (تحتاج دفن سبيس وحدل إضافي)</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {serviceType === 'ac' && (
                     <div>
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                        4. نوع البناء المطلوب
+                        4. نوع وطنية التبريد المطلوبة
                       </label>
                       <select
-                        value={buildScope}
-                        onChange={(e) => setBuildScope(e.target.value)}
+                        value={acTonnage}
+                        onChange={(e) => setAcTonnage(e.target.value)}
                         className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       >
-                        <option value="structure_2">بناء هيكل طابق واحد (بأساس يتحمل طابقين مستقبلاً)</option>
-                        <option value="structure_1">بناء هيكل طابق واحد فقط (كرستة وعمل)</option>
-                        <option value="betlo">إعداد أرض ودفن وحدل وبتلو فقط (يتحمل طابقين)</option>
-                        <option value="shops">بناء محلات تجارية</option>
+                        <option value="1.5ton">سبلت 1.5 طن إنفرتر T3 (غرف نوم)</option>
+                        <option value="2ton">سبلت 2 طن إنفرتر T3 (صالة وغرف كبيرة)</option>
+                        <option value="3ton">سبلت 3 طن كنتوري / إنفرتر (استقبال)</option>
+                        <option value="duct">تبريد مركزي / دكت مخفي</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {serviceType === 'waterproofing' && (
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                        4. نوع العزل المطلوب
+                      </label>
+                      <select
+                        value={waterproofType}
+                        onChange={(e) => setWaterproofType(e.target.value)}
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                      >
+                        <option value="isogam_double">إيزوكام طبقتين مضاعف (الأنسب للبصرة)</option>
+                        <option value="isogam_single">إيزوكام طبقة واحدة مع دهان أساس</option>
+                        <option value="foam_shtayger">عزل حراري ومائي (فوم / شتايكر)</option>
                       </select>
                     </div>
                   )}
@@ -507,25 +872,41 @@ export default function ServicesPage() {
                   {(serviceType === 'finishing' || serviceType === 'kitchen') && (
                     <>
                       {serviceType === 'finishing' && (
-                        <div>
-                          <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                            4. الحالة الحالية للبيت أو الشقة
-                          </label>
-                          <select
-                            value={currentCondition}
-                            onChange={(e) => setCurrentCondition(e.target.value)}
-                            className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
-                          >
-                            <option value="skeleton">على الهيكل (بناء جديد طابوك/بلوك يحتاج تشطيب)</option>
-                            <option value="old">بيت أو شقة قديمة (ترميم شامل ومعالجة رطوبة وفطور)</option>
-                            <option value="partial">ترميم جزئي (صبغ، سيراميك، صحيات، سقوف ثانوية)</option>
-                          </select>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="sm:col-span-2">
+                            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                              4. الحالة الحالية للبيت أو الشقة
+                            </label>
+                            <select
+                              value={currentCondition}
+                              onChange={(e) => setCurrentCondition(e.target.value)}
+                              className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-base outline-none focus:border-emerald-600"
+                            >
+                              <option value="skeleton">على الهيكل (بناء جديد يحتاج تشطيب)</option>
+                              <option value="old">بيت / شقة قديمة (ترميم شامل ومعالجة رطوبة)</option>
+                              <option value="partial">ترميم جزئي (صبغ، سيراميك، صحيات، سقوف)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                              عدد الطوابق
+                            </label>
+                            <select
+                              value={floors}
+                              onChange={(e) => setFloors(e.target.value)}
+                              className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                            >
+                              <option value="1">طابق واحد</option>
+                              <option value="2">طابقان</option>
+                              <option value="3">3 طوابق</option>
+                            </select>
+                          </div>
                         </div>
                       )}
 
                       <div>
                         <label className="block text-xs font-extrabold text-slate-700 mb-2">
-                          مستوى الإنهاءات والمواد
+                          مستوى المواد والإنهاءات
                         </label>
                         <div className="grid grid-cols-3 gap-2">
                           {[
@@ -561,16 +942,30 @@ export default function ServicesPage() {
                         className="w-5 h-5 accent-emerald-600 shrink-0"
                       />
                       <span className="text-xs sm:text-sm font-bold text-slate-800">
-                        أضف تسعيرة منظومة طاقة شمسية كاملة ويا الشغل ☀️
+                        أضف تسعيرة منظومة طاقة شمسية 15 أمبير ويا الشغل ☀️
                       </span>
                     </label>
                   )}
+
+                  {/* حقل اختياري للمستشار الهندسي الذكي */}
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                      ملاحظة أو مشكلة معينة يحللها لك المستشار الذكي (اختياري)
+                    </label>
+                    <input
+                      type="text"
+                      value={projectDetails}
+                      onChange={(e) => setProjectDetails(e.target.value)}
+                      placeholder="مثال: عندي رطوبة بالطابق الأرضي / أريد تأسيس أساس يتحمل طابقين..."
+                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-sm sm:text-base outline-none focus:border-emerald-600"
+                    />
+                  </div>
 
                   <button
                     type="submit"
                     className="w-full bg-slate-900 hover:bg-emerald-600 active:scale-[0.99] text-white font-extrabold text-base py-4 rounded-xl transition-all shadow-lg min-h-[54px]"
                   >
-                    احسب التكلفة التقديرية الآن 📊
+                    احسب المقايسة وحلّل مشروعي بالذكاء الاصطناعي 🤖📊
                   </button>
 
                   <a
@@ -583,91 +978,229 @@ export default function ServicesPage() {
                     🎙️ مستعجل؟ دزّ بصمة صوتية مباشرة بالواتساب واحصل على 3 عروض
                   </a>
                 </form>
-              ) : (
-                <form onSubmit={handleSubmitLead} className="space-y-4 sm:space-y-5 text-center">
-                  {/* حقل مخفي لمكافحة السبام */}
-                  <input
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={websiteTrap}
-                    onChange={(e) => setWebsiteTrap(e.target.value)}
-                    className="hidden"
-                    aria-hidden="true"
-                  />
-
-                  <div className="flex justify-between items-center gap-2">
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full truncate">
-                      {selectedServiceLabel} • {district} ({space} م²)
-                    </span>
+              ) : breakdown ? (
+                <div className="space-y-5">
+                  {/* شريط الملخص + زر التعديل */}
+                  <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        {selectedServiceLabel} • {district}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+                        {quantity} {breakdown.unitLabel}
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
                         setFormError('');
                         setStep(1);
                       }}
-                      className="text-xs font-bold text-slate-500 hover:text-slate-900 shrink-0 py-1 px-2"
+                      className="text-xs font-extrabold text-slate-500 hover:text-slate-900 py-1 px-2"
                     >
-                      تعديل ←
+                      تعديل الحساب ←
                     </button>
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-extrabold text-slate-800">
-                    التكلفة التقديرية العادلة في البصرة:
-                  </h3>
-
-                  <div className="bg-slate-900 text-white py-5 sm:py-6 px-4 rounded-2xl border-b-4 border-emerald-500 shadow-lg">
-                    <div className="text-2xl sm:text-4xl font-black text-emerald-400" dir="ltr">
-                      ${estimatedMin.toLocaleString()} - ${estimatedMax.toLocaleString()}
+                  {/* 1. بطاقة السعر الإجمالي + معامل المنطقة */}
+                  <div className="bg-slate-900 text-white p-5 rounded-2xl border-b-4 border-emerald-500 shadow-lg text-center space-y-1.5">
+                    <div className="inline-block text-[11px] font-bold bg-emerald-500/20 text-emerald-300 px-3 py-0.5 rounded-full">
+                      📍 {breakdown.districtProfile.badge}
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-200 mt-2 font-semibold">
-                      تقريباً {formatIqdFromUsd(estimatedMin)} إلى {formatIqdFromUsd(estimatedMax)} دينار عراقي
+                    <h3 className="text-xs sm:text-sm text-slate-300 font-bold">
+                      المقايسة التقديرية العادلة لـ ({breakdown.scopeLabel}):
+                    </h3>
+                    <div className="text-2xl sm:text-4xl font-black text-emerald-400" dir="ltr">
+                      ${breakdown.minUsd.toLocaleString('en-US')} - ${breakdown.maxUsd.toLocaleString('en-US')}
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-200 font-bold">
+                      تقريباً {formatIqdFromUsd(breakdown.minUsd)} إلى {formatIqdFromUsd(breakdown.maxUsd)} دينار عراقي
                     </p>
                   </div>
 
-                  <div className="bg-emerald-50 border border-emerald-200 p-3.5 sm:p-4 rounded-2xl text-right text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed">
-                    💡 نجهّز لك مجاناً <strong>3 عروض أسعار مكتوبة وواضحة</strong> (بالمواد والمدة والضمان) من شركات معتمدة بالبصرة لتقارن بينها براحتك بدون أي عمولة عليك.
-                  </div>
-
-                  {formError && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm font-bold px-4 py-3 rounded-xl text-right">
-                      ⚠️ {formError}
+                  {/* 2. تفصيل المقايسة الهندسية (4 بطاقات واضحة) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-slate-500">المواد (الكرستة)</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
+                        ${breakdown.materialsMin.toLocaleString()} - ${breakdown.materialsMax.toLocaleString()}
+                      </div>
                     </div>
-                  )}
-
-                  <div className="space-y-3 text-right">
-                    <input
-                      type="tel"
-                      inputMode="tel"
-                      required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="رقم الواتساب (مثال: 077xxxxxxxx)"
-                      className="w-full p-4 rounded-xl bg-slate-50 border-2 border-slate-200 focus:border-emerald-600 font-bold text-center text-base outline-none"
-                      dir="ltr"
-                    />
-                    <textarea
-                      rows={2}
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="تفاصيل إضافية: عدد الطوابق، وجود رطوبة، أو موعد التنفيذ (اختياري)..."
-                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-base outline-none focus:border-emerald-600"
-                    />
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-slate-500">أجور العمل</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
+                        ${breakdown.laborMin.toLocaleString()} - ${breakdown.laborMax.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-slate-500">النقل والهدر</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
+                        ${breakdown.contingencyMin.toLocaleString()} - ${breakdown.contingencyMax.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-emerald-700">المدة المتوقعة</div>
+                      <div className="text-xs sm:text-sm font-black text-emerald-950 mt-1">
+                        {breakdown.durationDays}
+                      </div>
+                    </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:bg-slate-400 text-white font-extrabold text-base py-4 rounded-xl shadow-lg transition-all min-h-[54px]"
-                  >
-                    {isSubmitting ? 'جاري حفظ طلبك...' : 'اطلب 3 عروض أسعار مجانية الآن 👷‍♂️'}
-                  </button>
+                  {/* 3. بطاقة المستشار الهندسي الذكي (Gemini AI) */}
+                  <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 border border-emerald-500/40 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">🤖</span>
+                        <h4 className="font-black text-sm sm:text-base text-emerald-300">
+                          تشخيص المستشار الهندسي الذكي لمنطقة {district}
+                        </h4>
+                      </div>
+                      {aiSource === 'gemini' && (
+                        <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
+                          تحليل فوري AI
+                        </span>
+                      )}
+                    </div>
 
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    🔒 رقمك يُستخدم فقط لإرسال عروض الأسعار عبر فريقنا ولا يُنشر للعامة. الأرقام أعلاه استرشادية وتُعتمد بدقة بعد الكشف الميداني وجدول الكميات.
-                  </p>
-                </form>
-              )}
+                    {aiLoading ? (
+                      <div className="space-y-2 py-2 animate-pulse">
+                        <div className="text-xs text-emerald-300 font-bold">
+                          جاري تحليل طبيعة منطقتك والمقايسة وكشف فخاخ التنفيذ...
+                        </div>
+                        <div className="h-3 bg-slate-700 rounded w-11/12" />
+                        <div className="h-3 bg-slate-700 rounded w-9/12" />
+                        <div className="h-3 bg-slate-700 rounded w-10/12" />
+                      </div>
+                    ) : aiAdvice ? (
+                      <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+                        <div className="bg-slate-950/60 border border-slate-700/80 rounded-xl p-3">
+                          <span className="font-black text-emerald-400">📍 تشخيص منطقتك: </span>
+                          <span className="text-slate-200">{aiAdvice.areaInsight}</span>
+                        </div>
+                        <div className="bg-amber-500/10 border border-amber-400/30 rounded-xl p-3">
+                          <span className="font-black text-amber-300">⚠️ احذر فخ المقاولين: </span>
+                          <span className="text-amber-100">{aiAdvice.contractorTrap}</span>
+                        </div>
+                        <div className="bg-emerald-500/10 border border-emerald-400/30 rounded-xl p-3">
+                          <span className="font-black text-emerald-300">💡 نصيحة التوفير: </span>
+                          <span className="text-emerald-100">{aiAdvice.smartTip}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        📍 {breakdown.districtProfile.engineeringNote}. اطلب دائماً مقارنة 3 عروض مكتوبة بنفس نوعية المواد قبل دفع أي مبلغ.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 4. التحويل المؤهل لحسين بدون احتكاك مكرر */}
+                  {isSuccess ? (
+                    <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 text-center space-y-3.5">
+                      <div className="text-4xl">✅</div>
+                      <h4 className="font-black text-lg text-emerald-950">
+                        تم حفظ مقايستك وإبلاغ فريقنا بالبصرة!
+                      </h4>
+                      <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
+                        سيتواصل معك أستاذ حسين قريباً — وإذا كنت مستعجلاً وتريد إرسال **بطاقة مشروعك الجاهزة** له الآن مباشرة بالواتساب اضغط الزر أدناه:
+                      </p>
+                      <a
+                        href={buildProjectCardWaUrl(phone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackMetaEvent('Contact', { source: 'hybrid_success_wa' })}
+                        className="block w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-4 rounded-xl shadow-lg transition text-sm sm:text-base"
+                      >
+                        💬 إرسال بطاقة المشروع الجاهزة لواتساب حسين الآن
+                      </a>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={handleSubmitLead}
+                      className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5"
+                    >
+                      <input
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={websiteTrap}
+                        onChange={(e) => setWebsiteTrap(e.target.value)}
+                        className="hidden"
+                        aria-hidden="true"
+                      />
+
+                      <div className="space-y-1">
+                        <h4 className="font-black text-sm sm:text-base text-slate-900">
+                          الخطوة الأخيرة: استلم 3 عروض شركات حقيقية لهذه المقايسة (مجاناً)
+                        </h4>
+                        <p className="text-xs text-emerald-800 font-bold">
+                          💬 {aiAdvice?.qualifyingQuestion || 'متى تنوي البدء بالمشروع، وهل لديك صور أو تفاصيل إضافية؟'}
+                        </p>
+                      </div>
+
+                      {formError && (
+                        <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">
+                          ⚠️ {formError}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          required
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="رقم الواتساب (077xxxxxxxx)"
+                          className="w-full p-3.5 rounded-xl bg-white border-2 border-slate-200 focus:border-emerald-600 font-bold text-center text-base outline-none"
+                          dir="ltr"
+                        />
+                        <input
+                          type="text"
+                          value={extraAnswer}
+                          onChange={(e) => setExtraAnswer(e.target.value)}
+                          placeholder="موعد التنفيذ أو إجابة مختصرة (اختياري)"
+                          className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:border-emerald-600 font-medium text-sm sm:text-base outline-none"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:bg-slate-400 text-white font-extrabold text-sm sm:text-base py-4 rounded-xl shadow-lg transition min-h-[54px]"
+                      >
+                        {isSubmitting
+                          ? 'جاري حفظ المقايسة...'
+                          : 'احفظ المقايسة واطلب 3 عروض أسعار مجانية الآن 👷‍♂️'}
+                      </button>
+
+                      <div className="relative flex items-center py-0.5">
+                        <div className="flex-grow border-t border-slate-200" />
+                        <span className="shrink mx-3 text-[11px] font-bold text-slate-400">أو مباشرة</span>
+                        <div className="flex-grow border-t border-slate-200" />
+                      </div>
+
+                      <a
+                        href={buildProjectCardWaUrl()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() =>
+                          trackMetaEvent('Contact', {
+                            source: 'hybrid_direct_wa_card',
+                            service: serviceType,
+                          })
+                        }
+                        className="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm py-3.5 rounded-xl transition"
+                      >
+                        💬 افتح واتساب حسين مباشرةً مع بطاقة المقايسة الجاهزة
+                      </a>
+
+                      <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+                        🔒 رقمك محفوظ بسرية ولا يُنشر للعامة. الأرقام استرشادية وتُعتمد نهائياً بعد الكشف الميداني.
+                      </p>
+                    </form>
+                  )}
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -690,10 +1223,7 @@ export default function ServicesPage() {
               نفحص التسريبات والرطوبة والعزل والكهرباء بأجهزة دقيقة ونعطيك تقريراً مصوراً يحمي أموالك قبل التوقيع أو بدء الترميم.
             </p>
           </div>
-          <Link
-            href="/services/snagging"
-            className="shrink-0 text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-6 py-3.5 rounded-2xl text-sm shadow-lg transition"
-          >
+          <Link className="shrink-0 text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-6 py-3.5 rounded-2xl text-sm shadow-lg transition" href="/services/snagging">
             احسب تكلفة الفحص الهندسي ←
           </Link>
         </div>
@@ -701,12 +1231,9 @@ export default function ServicesPage() {
         {/* تنويه قانوني + رابط مهني منفصل ومنخفض البروز لبوابة الشركات (B2B) */}
         <div className="mt-8 border-t border-slate-800/80 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
           <p className="max-w-2xl leading-relaxed">
-            تنويه مهني: الأرقام المعروضة في الحاسبة استرشادية حسب متوسطات سوق البصرة وتخضع للكشف الميداني وجدول الكميات. دور «عقار مَخْرَج» هو تنظيم المقارنة والتحقق المبدئي، ويكون التعاقد والضمان التنفيذي مباشراً مع الجهة المنفذة ما لم يُطلب إشراف هندسي مستقل.
+            تنويه مهني: المقايسة المعروضة استرشادية حسب متوسطات سوق البصرة وتخضع للكشف الميداني وجدول الكميات. دور «عقار مَخْرَج» هو تنظيم المقارنة والتحقق المبدئي، ويكون التعاقد والضمان التنفيذي مباشراً مع الجهة المنفذة ما لم يُطلب إشراف هندسي مستقل.
           </p>
-          <Link
-            href="/b2b"
-            className="shrink-0 text-slate-300 hover:text-emerald-400 font-bold underline underline-offset-4 transition"
-          >
+          <Link className="shrink-0 text-slate-300 hover:text-emerald-400 font-bold underline underline-offset-4 transition" href="/b2b">
             هل تمثل شركة مقاولات أو مكتب هندسي؟ قدّم للاعتماد عبر بوابة الشركاء ←
           </Link>
         </div>
