@@ -659,7 +659,7 @@ export default function ServicesPage() {
               <span className="text-emerald-400">قبل ما تحچي ويه أي مقاول!</span>
             </h1>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              أدخل تفاصيل مشروعك واحصل فوراً على <strong className="text-white">مقايسة مفصّلة</strong> (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع <strong className="text-white">تشخيص هندسي ذكي</strong> يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، يرتّب لك فريقنا <strong className="text-emerald-300">3 عروض حقيقية</strong> مجاناً وبـ 0% عمولة عليك.
+              أدخل تفاصيل مشروعك واحصل فوراً على <strong className="text-white">مقايسة مفصّلة</strong> (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع <strong className="text-white">تشخيص هندسي ذكي</strong> يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، يرتّب لك فريقنا <strong className="text-emerald-300">عروض تنافسية (حتى 3 عروض)</strong> مجاناً وبـ 0% عمولة عليك.
             </p>
 
             <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
@@ -1130,7 +1130,7 @@ export default function ServicesPage() {
 
                       <div className="space-y-1">
                         <h4 className="font-black text-sm sm:text-base text-slate-900">
-                          الخطوة الأخيرة: استلم 3 عروض شركات حقيقية لهذه المقايسة (مجاناً)
+                          الخطوة الأخيرة: استلم عروض أسعار تنافسية لهذه المقايسة (مجاناً)
                         </h4>
                         <p className="text-xs text-emerald-800 font-bold">
                           💬 {aiAdvice?.qualifyingQuestion || 'متى تنوي البدء بالمشروع، وهل لديك صور أو تفاصيل إضافية؟'}
@@ -1170,7 +1170,7 @@ export default function ServicesPage() {
                       >
                         {isSubmitting
                           ? 'جاري حفظ المقايسة...'
-                          : 'احفظ المقايسة واطلب 3 عروض أسعار مجانية الآن 👷‍♂️'}
+                          : 'احفظ المقايسة واطلب عروض الأسعار مجاناً الآن 👷‍♂️'}
                       </button>
 
                       <div className="relative flex items-center py-0.5">
