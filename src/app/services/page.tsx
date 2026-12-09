@@ -519,7 +519,7 @@ export default function ServicesPage() {
     SERVICE_TYPES.find((s) => s.id === serviceType)?.label || 'تشطيب وترميم';
 
   const buildProjectCardWaUrl = (customerPhone?: string) => {
-    if (!breakdown) return `[https://wa.me/$](https://wa.me/$){cleanAdminWa}`;
+    if (!breakdown) return `https://wa.me/${cleanAdminWa}`;
     const lines = [
       'السلام عليكم أستاذ حسين (فريق عقار مَخْرَج بالبصرة) 👋',
       'استخدمت الحاسبة الهندسية الذكية بالموقع وأريد 3 عروض أسعار واضحة ومجانية لهذا المشروع:',
@@ -542,7 +542,7 @@ export default function ServicesPage() {
     lines.push('━━━━━━━━━━━━━━━');
     lines.push('بانتظار ترتيب العروض الثلاثة من الشركات المعتمدة 👍');
 
-    return `[https://wa.me/$](https://wa.me/$){cleanAdminWa}?text=${encodeURIComponent(lines.join('\n'))}`;
+    return `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(lines.join('\n'))}`;
   };
 
   const handleSubmitLead = async (e: React.FormEvent) => {
@@ -624,7 +624,7 @@ export default function ServicesPage() {
     }
   };
 
-  const waQuickVoiceUrl = `[https://wa.me/$](https://wa.me/$){cleanAdminWa}?text=${encodeURIComponent(
+  const waQuickVoiceUrl = `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(
     `السلام عليكم فريق عقار مَخْرَج، أريد 3 عروض أسعار لمشروع (${selectedServiceLabel}) في البصرة - ${district}، راح أدزلكم التفاصيل ببصمة صوتية:`
   )}`;
 
