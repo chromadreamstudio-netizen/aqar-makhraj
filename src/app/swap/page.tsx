@@ -74,7 +74,7 @@ export default function SwapPage() {
   };
 
   const waVipSwapUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    `مرحباً عقار مخرج، سجلت طلب مراوس (${currentType} في ${currentLocation} مقابل ${desiredType} في ${desiredLocation}) وأرغب بتمييز الطلب لأولوية المطابقة السريعة عبر زين كاش.`
+    `مرحباً عقار مخرج، سجلت طلب مراوس (${currentType} في ${currentLocation} مقابل ${desiredType} في ${desiredLocation}) وأرغب بتمييز الطلب لأولوية المطابقة السريعة عبر سوبر كي.`
   )}`;
 
   return (
@@ -122,7 +122,7 @@ export default function SwapPage() {
               <div className="bg-amber-50 border border-amber-200 p-5 rounded-2xl max-w-md mx-auto">
                 <p className="text-xs font-extrabold text-amber-900 mb-2">⚡ هل تريد أولوية المطابقة والنشر المميز؟</p>
                 <p className="text-xs text-slate-700 mb-4">
-                  فعّل «المراوس السريع VIP» لمدة 30 يوماً بـ 15,000 د.ع عبر زين كاش لوضع طلبك في قمة نتائج البحث.
+                  فعّل «المراوس السريع VIP» لمدة 30 يوماً بـ 15,000 د.ع عبر سوبر كي لوضع طلبك في قمة نتائج البحث.
                 </p>
                 <a
                   href={waVipSwapUrl}

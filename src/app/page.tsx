@@ -984,7 +984,7 @@ export default function HomePage() {
         <div className="bg-gradient-to-l from-emerald-700 via-emerald-800 to-slate-950 rounded-3xl p-7 sm:p-12 text-white shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-7">
           <div className="max-w-2xl">
             <span className="inline-block bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full mb-3">
-              نظام الباقات والعضويات — زين كاش
+              نظام الباقات والعضويات — سوبر كي
             </span>
             <h2 className="text-2xl sm:text-4xl font-black leading-tight">
               مجاني للمواطن.. وأدوات ربح مضاعفة للمكاتب والشركات والمستثمرين

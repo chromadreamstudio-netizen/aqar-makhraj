@@ -64,7 +64,7 @@ export default function PricingPage() {
   };
 
   const waActivateUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    `السلام عليكم فريق عقار مخرج\nأرغب بتفعيل: ${selectedPlan} (${billing === 'annual' ? 'اشتراك سنوي' : 'اشتراك شهري'})\n- الاسم: ${name}\n- رقم الهاتف: ${phone}\n- الصفة: ${role}\n- طريقة الدفع المفضلة: زين كاش`
+    `السلام عليكم فريق عقار مخرج\nأرغب بتفعيل: ${selectedPlan} (${billing === 'annual' ? 'اشتراك سنوي' : 'اشتراك شهري'})\n- الاسم: ${name}\n- رقم الهاتف: ${phone}\n- الصفة: ${role}\n- طريقة الدفع المفضلة: سوبر كي`
   )}`;
 
   return (
@@ -75,7 +75,7 @@ export default function PricingPage() {
       <section className="bg-slate-950 text-white py-14 sm:py-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center">
           <span className="inline-block bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black px-4 py-1.5 rounded-full mb-4">
-            باقات عقار مخرج • شفافية كاملة ودفع سهل عبر زين كاش
+            باقات عقار مخرج • شفافية كاملة ودفع سهل عبر سوبر كي
           </span>
           <h1 className="text-3xl sm:text-5xl font-black leading-tight mb-4">
             مجاني للمواطن.. <span className="text-emerald-400">ومضاعف أرباح</span> للمحترفين
@@ -173,7 +173,7 @@ export default function PricingPage() {
                   {billing === 'annual' ? '$30' : '$40'}
                 </span>
                 <span className="text-xs font-bold text-slate-500 mr-2">
-                  / شهرياً {billing === 'annual' ? '(تدفع 360$ سنوياً • وفر 120$)' : '(أو 60 ألف د.ع زين كاش)'}
+                  / شهرياً {billing === 'annual' ? '(تدفع 360$ سنوياً • وفر 120$)' : '(أو 60 ألف د.ع سوبر كي)'}
                 </span>
               </div>
               <ul className="space-y-3 text-sm text-slate-800 font-semibold mb-8">
@@ -206,7 +206,7 @@ export default function PricingPage() {
               onClick={() => selectAndScroll('باقة الأعمال PRO (مكاتب وشركات)')}
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 rounded-2xl text-sm shadow-lg shadow-emerald-600/20 transition"
             >
-              فعّل باقة PRO عبر زين كاش
+              فعّل باقة PRO عبر سوبر كي
             </button>
           </div>
 
@@ -223,7 +223,7 @@ export default function PricingPage() {
                   {billing === 'annual' ? '$60' : '$80'}
                 </span>
                 <span className="text-xs font-bold text-slate-400 mr-2">
-                  / شهرياً {billing === 'annual' ? '(تدفع 720$ سنوياً • وفر 240$)' : '(أو 120 ألف د.ع زين كاش)'}
+                  / شهرياً {billing === 'annual' ? '(تدفع 720$ سنوياً • وفر 240$)' : '(أو 120 ألف د.ع سوبر كي)'}
                 </span>
               </div>
               <ul className="space-y-3 text-sm text-slate-200 font-medium mb-8">
@@ -323,7 +323,7 @@ export default function PricingPage() {
                 ✓ تم استلام طلب التفعيل بنجاح!
               </div>
               <p className="text-xs text-slate-600">
-                فريقنا بالبصرة استلم إشعاراً فورياً. لتسريع التفعيل عبر زين كاش اضغط الزر أدناه:
+                فريقنا بالبصرة استلم إشعاراً فورياً. لتسريع التفعيل عبر سوبر كي اضغط الزر أدناه:
               </p>
               <a
                 href={waActivateUrl}
@@ -331,7 +331,7 @@ export default function PricingPage() {
                 rel="noopener noreferrer"
                 className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-black px-7 py-3.5 rounded-2xl text-sm transition"
               >
-                إتمام التفعيل عبر واتساب (زين كاش)
+                إتمام التفعيل عبر واتساب (سوبر كي)
               </a>
             </div>
           ) : (

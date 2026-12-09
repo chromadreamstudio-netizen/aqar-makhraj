@@ -147,7 +147,7 @@ export default function AddPropertyPage() {
   };
 
   const waVipPinUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    `السلام عليكم عقار مخرج، أضفت عقاري (${title}) في البصرة - ${district} وأريد أفعّل الدبوس الذهبي VIP على الخريطة بـ 20 ألف دينار زين كاش.`
+    `السلام عليكم عقار مخرج، أضفت عقاري (${title}) في البصرة - ${district} وأريد أفعّل الدبوس الذهبي VIP على الخريطة بـ 20 ألف دينار سوبر كي.`
   )}`;
 
   const waQuickAddUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
@@ -208,7 +208,7 @@ export default function AddPropertyPage() {
                 </div>
                 <p className="text-xs text-slate-700 font-semibold leading-relaxed">
                   ثبّت إعلانك بأعلى قائمة البصرة وبلون ذهبي لامع على الخريطة لمدة 30 يوماً بـ{' '}
-                  <strong>20,000 دينار عراقي فقط</strong> تحويل زين كاش.
+                  <strong>20,000 دينار عراقي فقط</strong> تحويل سوبر كي.
                 </p>
                 <a
                   href={waVipPinUrl}
