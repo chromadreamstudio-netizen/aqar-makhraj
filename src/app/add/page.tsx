@@ -224,7 +224,7 @@ export default function AddPropertyPage() {
                 <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl text-xs font-bold text-emerald-900">
                   💡 لاحظنا أن عقارك يحتاج ترميم أو إنهاءات —{' '}
                   <Link href="/services" className="underline font-black">
-                    احسب تكلفة تجديده وخذ 3 عروض مجاناً
+                    احسب تكلفة تجديده وخذ عروض تنافسية مجاناً
                   </Link>
                 </div>
               )}

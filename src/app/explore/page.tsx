@@ -381,7 +381,7 @@ export default function ExploreMapPage() {
                           تنبيه ذكي لأصحاب الشقق بالبصرة:
                         </h4>
                         <p className="text-[11px] text-slate-700 font-semibold leading-relaxed mb-2">
-                          الشقق المجددة في {selectedProp.district} تتأجر لمهندسي الشركات النفطية بضعف السعر! احسب تكلفة الترميم واستلم 3 عروض مجاناً.
+                          الشقق المجددة في {selectedProp.district} تتأجر لمهندسي الشركات النفطية بضعف السعر! احسب تكلفة الترميم واستلم عروض تنافسية مجاناً.
                         </p>
                         <Link
                           href="/services"

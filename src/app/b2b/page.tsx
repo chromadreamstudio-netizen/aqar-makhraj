@@ -272,7 +272,7 @@ export default function B2BPage() {
                       <option value="طاقة شمسية">طاقة شمسية</option>
                       <option value="تكييف وسبالت">تكييف وسبالت</option>
                       <option value="مطابخ وPVC">مطابخ وPVC</option>
-                      <option value="عزل أسطح">عزل أسطح</option>
+                      <option value="عزل سطوح">عزل سطوح</option>
                       <option value="مطور عقاري / مجمع سكني">مطور عقاري / مجمع سكني</option>
                     </select>
                   </div>

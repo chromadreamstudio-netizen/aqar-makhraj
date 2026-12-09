@@ -138,7 +138,7 @@ const TRUTH_REPORTS = [
     badge: 'تحقيق السندات',
     stat: 'فرق 45%',
     title: 'فخ الطابو الزراعي (سند 25) مقابل الطابو الصرف بالبصرة',
-    desc: 'عشرات المشترين يدفعون سعر طابو صرف على عقار زراعي أو فيه تجاوز. افحص نوع السند والسعر الحقيقي لمنطقتك قبل أن تدفع ديناراً واحداً كعربون.',
+    desc: 'عشرات المشترين يدفعون سعر طابو صرف على عقار زراعي أو فيه تجاوز. افحص نوع السند والسعر الحقيقي لمنطقتك قبل ما تنطي دينار واحد كعربون.',
     cta: 'اطلب الفحص الأولي للسند والسعر',
     href: '/verify',
   },
@@ -146,7 +146,7 @@ const TRUTH_REPORTS = [
     badge: 'حقيقة عائد الإيجار',
     stat: '350$ ⬅️ 800$',
     title: 'كيف تضاعف شقة قديمة بالجزائر أو الطويسة إيجارها؟',
-    desc: 'شقق قديمة تتأجر بـ 350$ بينما مهندسو الشركات النفطية يدفعون 750$–900$ للشقة المجددة المؤثثة. احسب تكلفة الترميم وقارن 3 عروض شركات مجاناً.',
+    desc: 'شقق قديمة تتأجر بـ 350$ بينما مهندسو الشركات النفطية يدفعون 750$–900$ للشقة المجددة المؤثثة. احسب تكلفة الترميم وقارن عروض شركات ومقاولين مجاناً.',
     cta: 'احسب تكلفة الإنهاءات والطاقة',
     href: '/services',
   },
@@ -163,7 +163,7 @@ const TRUTH_REPORTS = [
 const FREE_TOOLS = [
   {
     icon: '🧮',
-    title: 'حاسبة التكلفة + 3 عروض مجاناً',
+    title: 'حاسبة التكلفة + عروض تنافسية مجاناً',
     tag: 'نتيجة فورية • 0% عمولة',
     desc: 'احسب تكلفة البناء والترميم والطاقة الشمسية والسبالت والمطابخ، وقارن 3 عروض واضحة من شركات البصرة.',
     href: '/services',
@@ -327,9 +327,9 @@ export default function HomePage() {
             </h1>
 
             <p className="text-slate-200 text-sm sm:text-lg lg:text-xl leading-relaxed mb-6 max-w-2xl">
-              أول منصة عراقية بالبصرة تضع مصلحتك قبل الدلال والمقاول:{' '}
+              أول منصة بالبصرة تخلّي مصلحتك قبل الدلال والمقاول:{' '}
               <strong className="text-white">حاسبة تكلفة فورية للبناء والترميم والطاقة</strong>،
-              مقارنة <strong className="text-white">3 عروض شركات مجاناً</strong>، خريطة حية بأسعار معلنة،
+              مقارنة <strong className="text-white">عروض شركات ومقاولين مجاناً</strong>، خريطة حية بأسعار معلنة،
               وحماية هندسية وقانونية قبل العربون.
             </p>
 
@@ -369,7 +369,7 @@ export default function HomePage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mt-8 sm:mt-12">
             {[
               { k: 'حاسبة فورية', v: 'نطاق سعري واقعي لأسعار البصرة 2026' },
-              { k: '3 عروض مجاناً', v: 'شركات بناء وترميم وطاقة موثّقة' },
+              { k: 'عروض تنافسية مجاناً', v: 'شركات بناء وترميم وطاقة موثّقة' },
               { k: 'بدون عالخاص', v: 'أسعار عقارات حقيقية معلنة عالخريطة' },
               { k: '0% عمولة عليك', v: 'المقارنة مجانية واتفاقك مباشر مع المنفّذ' },
             ].map((stat) => (
@@ -397,7 +397,7 @@ export default function HomePage() {
                 <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">مجانية 100%</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black">
-                اعرف التكلفة التقريبية لبيتك قبل أن يسعّر لك أي مقاول!
+                اعرف التكلفة التقريبية لبيتك قبل ما يسعّرلك أي مقاول!
               </h2>
             </div>
             <Link
@@ -488,7 +488,7 @@ export default function HomePage() {
                     ))}
                   </select>
                   <p className="text-[11px] text-slate-500 mt-2">
-                    نختار لك شركات ومقاولين ينفّذون فعلياً داخل منطقتك.
+                    نختارلك شركات ومقاولين يشتغلون فعلياً داخل منطقتك.
                   </p>
                 </div>
               </div>
@@ -563,7 +563,7 @@ export default function HomePage() {
                   }
                   className="block w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 px-4 rounded-2xl text-sm shadow-lg transition"
                 >
-                  💬 احصل على 3 عروض حقيقية بالواتساب (مجاناً)
+                  💬 استلم عروض أسعار تنافسية بالواتساب (مجاناً)
                 </a>
                 <Link
                   href="/services"
@@ -591,7 +591,7 @@ export default function HomePage() {
               منظومة الحماية والأدوات الذكية
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
-              أدواتك الذكية قبل أن تدفع ديناراً واحداً
+              أدواتك الذكية قبل ما تنطي دينار واحد
             </h2>
           </div>
           <Link href="/pricing" className="text-sm font-extrabold text-emerald-700 hover:underline">
@@ -648,7 +648,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black leading-snug">
-                  اكشف عيوب البيت المخفية قبل أن تدفع العربون
+                  اكشف عيوب البيت المخفية قبل ما تنطي العربون
                 </h3>
                 <p className="text-slate-300 text-sm leading-relaxed">
                   فحص بأجهزة متقدمة (كاميرا حرارية، مقياس رطوبة، وميزان ليزر) لكشف التسريبات وضعف
@@ -701,7 +701,7 @@ export default function HomePage() {
                   </span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black leading-snug">
-                  لا تشترِ بسعر المفرق.. اشترِ بسعر الجملة ووفّر 12% - 15%
+                  لا تشتري بسعر المفرد.. اشتري بسعر الجملة ووفّر 12% - 15%
                 </h3>
                 <p className="text-slate-300 text-sm leading-relaxed">
                   نجمع 8 إلى 12 مشترياً جاداً في فوج واحد لندخل على المطورين بقوة شرائية تتجاوز
@@ -849,7 +849,7 @@ export default function HomePage() {
                 <span className="text-xs font-black bg-emerald-500 text-slate-950 px-2.5 py-1 rounded-full">
                   للمشتري والمستأجر والمغترب
                 </span>
-                <h3 className="text-xl font-black mt-2">اشترِ واستأجر بأمان كامل</h3>
+                <h3 className="text-xl font-black mt-2">اشتري وأجّر بأمان كامل</h3>
               </div>
             </div>
             <div className="p-6 flex-1 flex flex-col justify-between">
@@ -882,7 +882,7 @@ export default function HomePage() {
                 <span className="text-xs font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-full">
                   لصاحب العقار والبائع
                 </span>
-                <h3 className="text-xl font-black mt-2">بع وأجّر وراوس بخصوصية تامة</h3>
+                <h3 className="text-xl font-black mt-2">بيع وأجّر وراوس بخصوصية تامة</h3>
               </div>
             </div>
             <div className="p-6 flex-1 flex flex-col justify-between">
@@ -944,10 +944,10 @@ export default function HomePage() {
               تقارير الحقيقة — بلا مجاملة
             </span>
             <h2 className="text-2xl sm:text-4xl font-black mt-3">
-              أرقام حقيقية لا يخبرك بها الدلال ولا إعلان المطور
+              أرقام حقيقية لا الدلال يگولك عليها ولا إعلان المطور
             </h2>
             <p className="text-slate-300 mt-3 text-sm sm:text-base">
-              نحن لا نبيعك وعوداً وردية؛ نحسب لك الفرق الفعلي بالأرقام حتى تحمي تعبك وتأخذ قرارك بعين مفتوحة.
+              إحنا ما نبيعك حچي ووعود؛ نحسبلك الفرق الحقيقي بالأرقام حتى تحمي تعبك وتاخذ قرارك وإنت مفتّح عينك.
             </p>
           </div>
 
@@ -1007,7 +1007,7 @@ export default function HomePage() {
               onClick={() => trackMetaEvent('Contact', { source: 'pricing_banner_whatsapp' })}
               className="w-full sm:w-auto text-center bg-white/15 hover:bg-white/25 border border-white/30 text-white font-extrabold px-6 py-4 rounded-2xl text-base transition"
             >
-              تواصل واتساب مباشر
+              راسلنا واتساب مباشر
             </a>
           </div>
         </div>
@@ -1084,7 +1084,7 @@ export default function HomePage() {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackMetaEvent('Contact', { source: 'mobile_floating_whatsapp' })}
-          aria-label="تواصل واتساب مباشر مع عقار مخرج"
+          aria-label="راسلنا واتساب مباشر مع عقار مخرج"
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-3.5 px-3 rounded-2xl shadow-2xl border border-emerald-400/40 flex items-center justify-center gap-1.5 active:scale-95 transition"
         >
           <span>💬 واتساب البصرة</span>

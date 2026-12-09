@@ -424,7 +424,7 @@ export default function AiAdvisorPage() {
                   href="/services"
                   className="text-center bg-slate-900 hover:bg-emerald-600 text-white py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm transition-all"
                 >
-                  🛠️ احسب تكلفة الإكساء والطاقة
+                  🛠️ احسب تكلفة البناء والإنهاءات والطاقة
                 </Link>
                 <Link
                   href="/add"

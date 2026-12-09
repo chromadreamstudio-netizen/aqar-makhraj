@@ -394,7 +394,7 @@ export default function VerifyPage() {
               <div className="text-4xl mb-3"></div>
               <h3 className="font-black text-slate-900 text-lg mb-2">نتيجة الفحص تظهر هنا فورا</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                املأ بيانات العقار على اليمين لنحسب لك فورا مدى عدالة السعر في منطقتك بالبصرة ومستوى المخاطر المحتملة قبل أن تدفع العربون.
+                املأ بيانات العقار على اليمين لنحسب لك فورا مدى عدالة السعر في منطقتك بالبصرة ومستوى المخاطر المحتملة قبل ما تنطي العربون.
               </p>
             </div>
           )}
