@@ -56,9 +56,9 @@ function trackMetaEvent(
 export default function B2BPage() {
   const [tab, setTab] = useState<'register' | 'login'>('register');
 
-  // تسجيل شريك جديد (مطور عقاري أو مقاول/شركة إكساء/طاقة/مطابخ)
+  // تسجيل شريك جديد (مطور عقاري أو مقاول/شركة تشطيب وإنهاءات/طاقة/مطابخ)
   const [companyName, setCompanyName] = useState('');
-  const [partnerCategory, setPartnerCategory] = useState('إكساء وترميم');
+  const [partnerCategory, setPartnerCategory] = useState('بناء وترميم وإنهاءات');
   const [workDistrict, setWorkDistrict] = useState('كل البصرة');
   const [phone, setPhone] = useState('');
   const [mapsUrl, setMapsUrl] = useState('');
@@ -154,7 +154,7 @@ export default function B2BPage() {
             <span className="text-emerald-400">ومؤهَّلين بالذكاء الاصطناعي</span>
           </h1>
           <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            سواء كنت مطوّراً عقارياً لمجمع سكني، أو مقاولاً وشركة بناء، إكساء، طاقة شمسية، تكييف، أو مطابخ: توقّف عن حرق ميزانيتك على إعلانات تجلب فضوليين واستلم طلبات مؤكّدة جاهزة للتنفيذ.
+            سواء كنت مطوّراً عقارياً لمجمع سكني، أو مقاولاً وشركة بناء، تشطيب وإنهاءات، طاقة شمسية، تكييف، أو مطابخ: توقّف عن حرق ميزانيتك على إعلانات تجلب فضوليين واستلم طلبات مؤكّدة جاهزة للتنفيذ.
           </p>
         </div>
       </section>
@@ -164,7 +164,7 @@ export default function B2BPage() {
           <div className="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
             <div className="text-3xl mb-3">🛠️</div>
             <h2 className="text-xl font-black text-slate-900 mb-2">
-              لشركات البناء، الإكساء، الطاقة الشمسية، التكييف والمطابخ
+              لشركات البناء، البناء والإنهاءات، الطاقة الشمسية، التكييف والمطابخ
             </h2>
             <ul className="space-y-2 text-sm text-slate-600 font-medium">
               <li>✓ فتح رقم الزبون المؤكد بـ <strong>15,000 دينار عبر زين كاش</strong> (أو باقات شحن تبدأ من 10,000 د.ع للطلب).</li>
@@ -252,7 +252,7 @@ export default function B2BPage() {
                     required
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="مثال: شركة البصرة للطاقة الشمسية والإكساء"
+                    placeholder="مثال: شركة البصرة للطاقة الشمسية والبناء والإنهاءات"
                     className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-emerald-600"
                   />
                 </div>
@@ -267,7 +267,7 @@ export default function B2BPage() {
                       onChange={(e) => setPartnerCategory(e.target.value)}
                       className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-emerald-600"
                     >
-                      <option value="إكساء وترميم">إكساء وترميم</option>
+                      <option value="بناء وترميم وإنهاءات">بناء وترميم وإنهاءات</option>
                       <option value="بناء هيكل وبتلو ومحلات">بناء هيكل وبتلو ومحلات</option>
                       <option value="طاقة شمسية">طاقة شمسية</option>
                       <option value="تكييف وسبالت">تكييف وسبالت</option>
