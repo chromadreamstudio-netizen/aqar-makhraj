@@ -262,7 +262,7 @@ export default function AiAdvisorPage() {
                         <option value="skeleton">على الهيكل</option>
                         <option value="old">قديم (يحتاج تجديد)</option>
                         <option value="finished">مكسي حديث وجاهز</option>
-                        <option value="vip">VIP تشطيب فاخر</option>
+                        <option value="vip">VIP ترميم وتسليم مفتاح فاخر</option>
                       </select>
                     </div>
                     <div>
@@ -395,14 +395,14 @@ export default function AiAdvisorPage() {
                   <p className="text-3xl font-black text-emerald-700" dir="ltr">
                     ~ ${expectedRent.toLocaleString()} / شهر
                   </p>
-                  <p className="text-xs text-emerald-700/80 mt-1 font-semibold">يرتفع بالتشطيب الحديث والأثاث للـ VIP</p>
+                  <p className="text-xs text-emerald-700/80 mt-1 font-semibold">يرتفع بالترميم وتسليم مفتاح الحديث والأثاث للـ VIP</p>
                 </div>
               </div>
 
               <div className="bg-blue-50 border border-blue-100 p-5 rounded-2xl text-sm text-slate-800 leading-relaxed font-medium">
                 {condition === 'skeleton' || condition === 'old' ? (
                   <>
-                    💡 <strong>فرصة مضاعفة الربح:</strong> تشطيب أو تجديد هذا العقار قد يرفع قيمته السوقية في {district} إلى قرابة{' '}
+                    💡 <strong>فرصة مضاعفة الربح:</strong> ترميم وتسليم مفتاح أو تجديد هذا العقار قد يرفع قيمته السوقية في {district} إلى قرابة{' '}
                     <strong className="text-emerald-700">
                       ${potentialPrice.toLocaleString()} ({potentialIqdMillion} مليون د.ع)
                     </strong>{' '}
@@ -416,7 +416,7 @@ export default function AiAdvisorPage() {
               </div>
 
               <p className="text-[11px] text-slate-400 text-center font-medium">
-                * ملاحظة: يختلف السعر الفعلي بنسبة 5%–10% حسب عرض الشارع، عمر البناء الدقيق، وجودة التشطيب. للتسعير الدقيق المجاني تواصل مع فريقنا بالواتساب.
+                * ملاحظة: يختلف السعر الفعلي بنسبة 5%–10% حسب عرض الشارع، عمر البناء الدقيق، وجودة الترميم وتسليم مفتاح. للتسعير الدقيق المجاني تواصل مع فريقنا بالواتساب.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
@@ -424,7 +424,7 @@ export default function AiAdvisorPage() {
                   href="/services"
                   className="text-center bg-slate-900 hover:bg-emerald-600 text-white py-3.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm transition-all"
                 >
-                  🛠️ احسب تكلفة البناء والإنهاءات والطاقة
+                  🛠️ احسب تكلفة البناء والترميم والطاقة
                 </Link>
                 <Link
                   href="/add"

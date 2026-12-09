@@ -39,8 +39,8 @@ interface ServiceConfig {
 
 const SERVICE_CONFIGS: Record<ServiceKey, ServiceConfig> = {
   finishing: {
-    label: 'تشطيب وتسليم مفتاح',
-    shortLabel: 'تشطيب مفتاح',
+    label: 'بناء وتسليم مفتاح',
+    shortLabel: 'تسليم مفتاح',
     unitLabel: 'مساحة البناء التقريبية (م²)',
     unitShort: 'م²',
     minQty: 50,
@@ -147,7 +147,7 @@ const TRUTH_REPORTS = [
     stat: '350$ ⬅️ 800$',
     title: 'كيف تضاعف شقة قديمة بالجزائر أو الطويسة إيجارها؟',
     desc: 'شقق قديمة تتأجر بـ 350$ بينما مهندسو الشركات النفطية يدفعون 750$–900$ للشقة المجددة المؤثثة. احسب تكلفة الترميم وقارن عروض شركات ومقاولين مجاناً.',
-    cta: 'احسب تكلفة الإنهاءات والطاقة',
+    cta: 'احسب تكلفة البناء والطاقة',
     href: '/services',
   },
   {
@@ -496,7 +496,7 @@ export default function HomePage() {
               {/* QUALITY TIER */}
               <div>
                 <label className="block text-xs sm:text-sm font-black text-slate-800 mb-2.5">
-                  4. مستوى المواد والتشطيب:
+                  4. مستوى الكرستة والشغل:
                 </label>
                 <div className="grid grid-cols-3 gap-2.5">
                   {(Object.keys(TIER_LABELS) as QualityTier[]).map((t) => {
@@ -1042,7 +1042,7 @@ export default function HomePage() {
               <div className="text-white font-extrabold text-sm mb-3">الأدوات والمنصة</div>
               <ul className="space-y-2 text-sm">
                 <li><a href="#calculator" className="hover:text-amber-300 text-amber-300 font-bold">حاسبة التكلفة الفورية</a></li>
-                <li><Link href="/services" className="hover:text-emerald-400">شركات الإنهاءات والطاقة (3 عروض)</Link></li>
+                <li><Link href="/services" className="hover:text-emerald-400">شركات البناء والمقاولات (3 عروض)</Link></li>
                 <li><Link href="/explore" className="hover:text-emerald-400">خريطة كل شبر بالبصرة</Link></li>
                 <li><Link href="/services/snagging" className="hover:text-amber-400 text-amber-300 font-bold">الفحص الهندسي قبل الشراء</Link></li>
                 <li><Link href="/verify" className="hover:text-emerald-400">شبكة الثقة (فحص السند)</Link></li>

@@ -81,7 +81,7 @@ export default function PricingPage() {
             مجاني للمواطن.. <span className="text-emerald-400">ومضاعف أرباح</span> للمحترفين
           </h1>
           <p className="text-slate-300 text-sm sm:text-lg max-w-2xl mx-auto mb-8">
-            اختر الباقة المناسبة لهدفك: سواء كنت مواطناً تبحث بأمان، مكتباً عقارياً، شركة تشطيب وطاقة، أو مستثمر كاش.
+            اختر الباقة المناسبة لهدفك: سواء كنت مواطناً تبحث بأمان، مكتباً عقارياً، شركة ترميم وتسليم مفتاح وطاقة، أو مستثمر كاش.
           </p>
 
           {/* MONTHLY / ANNUAL TOGGLE */}
@@ -141,7 +141,7 @@ export default function PricingPage() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>استلام 3 عروض من شركات التشطيب والطاقة (0% عمولة)</span>
+                  <span>استلام 3 عروض من شركات الترميم وتسليم مفتاح والطاقة (0% عمولة)</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
@@ -164,7 +164,7 @@ export default function PricingPage() {
             </div>
             <div>
               <div className="text-xs font-black text-emerald-700 bg-emerald-50 inline-block px-3 py-1 rounded-full mb-4">
-                لمكاتب العقار وشركات التشطيب والطاقة
+                لمكاتب العقار وشركات الترميم وتسليم مفتاح والطاقة
               </div>
               <h2 className="text-2xl font-black text-slate-900">باقة الأعمال PRO</h2>
               <p className="text-xs text-slate-500 mt-1">حوّل منصتنا إلى مصدر زبائنك اليومي بالبصرة</p>
@@ -193,7 +193,7 @@ export default function PricingPage() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>أولوية استلام زبائن التشطيب والطاقة والعزل المؤهلين</span>
+                  <span>أولوية استلام زبائن الترميم وتسليم مفتاح والطاقة والعزل المؤهلين</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
@@ -369,7 +369,7 @@ export default function PricingPage() {
                   className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold"
                 >
                   <option value="مكتب عقاري">مكتب عقاري</option>
-                  <option value="شركة تشطيب / طاقة / تبريد">شركة تشطيب / طاقة شمسية / تبريد / عزل</option>
+                  <option value="شركة ترميم وتسليم مفتاح / طاقة / تبريد">شركة ترميم وتسليم مفتاح / طاقة شمسية / تبريد / عزل</option>
                   <option value="مستثمر كاش">مستثمر كاش (غرفة اللقطات / الشراء الجماعي)</option>
                   <option value="مطور عقاري">مطور عقاري / إدارة مجمع سكني</option>
                   <option value="صاحب عقار / مغترب">صاحب عقار / مشتري / مغترب</option>

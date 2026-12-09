@@ -64,7 +64,7 @@ const SERVICE_TYPES: Array<{
 }> = [
   {
     id: 'finishing',
-    label: 'تشطيب وترميم بيت / شقة',
+    label: 'ترميم وتأهيل بيت / شقة',
     icon: '🏗️',
     desc: 'صبغ، سيراميك، سقوف ثانوية، صحيات وتجديد شامل',
     defaultQty: '150',
@@ -321,7 +321,7 @@ export default function ServicesPage() {
       let rate = 120;
       if (currentCondition === 'skeleton') {
         rate = desiredFinish === 'commercial' ? 95 : desiredFinish === 'deluxe' ? 155 : 230;
-        scopeLabel = `تشطيب من الهيكل (${floorNum === 1 ? 'طابق واحد' : `${floorNum} طوابق`})`;
+        scopeLabel = `ترميم وتسليم مفتاح من الهيكل (${floorNum === 1 ? 'طابق واحد' : `${floorNum} طوابق`})`;
         durationDays = effectiveArea > 220 ? '45 - 75 يوم' : '30 - 50 يوم';
       } else if (currentCondition === 'old') {
         rate = desiredFinish === 'commercial' ? 115 : desiredFinish === 'deluxe' ? 175 : 255;
@@ -516,7 +516,7 @@ export default function ServicesPage() {
   };
 
   const selectedServiceLabel =
-    SERVICE_TYPES.find((s) => s.id === serviceType)?.label || 'تشطيب وترميم';
+    SERVICE_TYPES.find((s) => s.id === serviceType)?.label || 'ترميم وتسليم مفتاح وترميم';
 
   const buildProjectCardWaUrl = (customerPhone?: string) => {
     if (!breakdown) return `https://wa.me/${cleanAdminWa}`;
@@ -882,7 +882,7 @@ export default function ServicesPage() {
                               onChange={(e) => setCurrentCondition(e.target.value)}
                               className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-base outline-none focus:border-emerald-600"
                             >
-                              <option value="skeleton">على الهيكل (بناء جديد يحتاج تشطيب)</option>
+                              <option value="skeleton">على الهيكل (بناء جديد يحتاج ترميم وتسليم مفتاح)</option>
                               <option value="old">بيت / شقة قديمة (ترميم شامل ومعالجة رطوبة)</option>
                               <option value="partial">ترميم جزئي (صبغ، سيراميك، صحيات، سقوف)</option>
                             </select>
@@ -906,7 +906,7 @@ export default function ServicesPage() {
 
                       <div>
                         <label className="block text-xs font-extrabold text-slate-700 mb-2">
-                          مستوى المواد والإنهاءات
+                          مستوى الكرستة والشغل
                         </label>
                         <div className="grid grid-cols-3 gap-2">
                           {[

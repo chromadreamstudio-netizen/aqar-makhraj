@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 const PRIMARY_LINKS = [
   { href: '/explore', label: 'خريطة البصرة' },
-  { href: '/services', label: 'إنهاءات وطاقة' },
+  { href: '/services', label: 'بناء ومقاولات' },
   { href: '/services/snagging', label: 'الفحص الهندسي' },
   { href: '/verify', label: 'شبكة الثقة' },
   { href: '/ai-advisor', label: 'مؤشر الأسعار' },
