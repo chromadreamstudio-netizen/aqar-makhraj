@@ -42,10 +42,22 @@ const BasraLeafletMap = dynamic(() => import('../../components/BasraLeafletMap')
 const TYPE_LABELS: Record<string, string> = {
   rent: '🔑 للإيجار',
   sale: '🏠 للبيع',
-  exit: '⚡ تخارج سريع',
+  exit: '⚡ تنازل وتخارج',
   swap: '🔄 مراوس',
 };
 
+
+const NON_BASRA_RE = /أربيل|اربيل|كوردستان|كردستان|بغداد|السليمانية|الموصل|النجف|كربلاء/;
+function toComparableIqd(item: Pick<MarketListing, 'price' | 'currency'>) {
+  const n = Number(item.price || 0);
+  if (item.currency === 'USD') return n * 1500;
+  return n < 10000 ? n * 1000000 : n;
+}
+function trackMetaEvent(eventName: string, params?: Record<string, string | number>) {
+  if (typeof window === 'undefined') return;
+  const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq;
+  if (typeof fbq === 'function') fbq('track', eventName, params || {});
+}
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
 
@@ -55,6 +67,8 @@ export default function ExploreMapPage() {
   const [filterType, setFilterType] = useState<'all' | 'rent' | 'sale' | 'exit'>('all');
   const [districtFilter, setDistrictFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default');
+  const [showGuide, setShowGuide] = useState(true);
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [selectedProp, setSelectedProp] = useState<MarketListing | null>(null);
   const [showUpgradeTrap, setShowUpgradeTrap] = useState(false);
@@ -70,7 +84,16 @@ export default function ExploreMapPage() {
         .order('is_vip', { ascending: false })
         .order('created_at', { ascending: false });
 
-      setListings((data as MarketListing[]) || []);
+      const raw = (data as MarketListing[]) || [];
+      const basraOnly = raw.filter((x) => !NON_BASRA_RE.test(`${x.title || ''} ${x.district || ''} ${x.city || ''}`));
+      setListings(basraOnly);
+      if (typeof window !== 'undefined') {
+        const lid = new URLSearchParams(window.location.search).get('listing');
+        if (lid) {
+          const found = basraOnly.find((x) => x.id === lid);
+          if (found) setSelectedProp(found);
+        }
+      }
       setLoading(false);
     };
     fetchListings();
@@ -96,6 +119,13 @@ export default function ExploreMapPage() {
       return true;
     });
   }, [listings, filterType, districtFilter, searchQuery]);
+
+  const sortedFiltered = useMemo(() => {
+    if (sortBy === 'default') return filtered;
+    return [...filtered].sort((a, b) =>
+      sortBy === 'price_asc' ? toComparableIqd(a) - toComparableIqd(b) : toComparableIqd(b) - toComparableIqd(a)
+    );
+  }, [filtered, sortBy]);
 
   const handleSelectProperty = useCallback((prop: MarketListing) => {
     if (trapTimerRef.current) clearTimeout(trapTimerRef.current);
@@ -123,7 +153,7 @@ export default function ExploreMapPage() {
               { id: 'all', label: `الكل (${listings.length})` },
               { id: 'rent', label: '🔑 إيجار' },
               { id: 'sale', label: '🏠 بيع وأراضي' },
-              { id: 'exit', label: '⚡ تخارج' },
+              { id: 'exit', label: '⚡ تنازل وتخارج' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -144,10 +174,10 @@ export default function ExploreMapPage() {
           </div>
 
           <Link
-            href="/add"
+            href="/add?vip=1"
             className="hidden sm:inline-flex items-center gap-1 text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl hover:bg-amber-200 transition-colors whitespace-nowrap shrink-0"
           >
-            ★ ثبّت عقارك بدبوس ذهبي VIP بـ 20 ألف
+            ★ ثبّت عقارك VIP بـ 20 ألف (سوبر كي)
           </Link>
         </div>
 
@@ -175,6 +205,15 @@ export default function ExploreMapPage() {
             placeholder="ابحث بالمنطقة أو نوع العقار..."
             className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:flex-1 sm:max-w-xs"
           />
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'default' | 'price_asc' | 'price_desc')}
+            className="col-span-2 sm:col-span-1 p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-40"
+          >
+            <option value="default">✨ الأحدث والمميز</option>
+            <option value="price_asc">⬇️ الأرخص أولاً</option>
+            <option value="price_desc">⬆️ الأعلى سعراً</option>
+          </select>
 
           <div className="hidden md:flex items-center gap-3 text-[11px] font-bold text-slate-500 mr-auto">
             <span className="flex items-center gap-1">
@@ -215,6 +254,17 @@ export default function ExploreMapPage() {
             </Link>
           </div>
 
+          {showGuide && (
+            <div className="mx-3 mt-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs relative">
+              <button type="button" onClick={() => setShowGuide(false)} className="absolute top-2 left-2 text-slate-400 hover:text-slate-700 font-bold">✕</button>
+              <div className="font-black text-emerald-900 mb-1">🧭 شلون تستخدم خريطة البصرة بـ 3 خطوات؟</div>
+              <div className="text-[11px] text-slate-700 space-y-0.5 font-semibold">
+                <div>1️⃣ اختر منطقتك (الجزائر، الطويسة، العشار...) وحدد بيع لو إيجار.</div>
+                <div>2️⃣ اضغط على أي دبوس لتشوف السعر الحقيقي بدون كلمة عالخاص.</div>
+                <div>3️⃣ راسلنا واتساب بضغطة زر للمعاينة أو لطلب بدائل أرخص مجاناً.</div>
+              </div>
+            </div>
+          )}
           <div className="p-3 space-y-2.5">
             {!loading && filtered.length === 0 && (
               <div className="text-center py-10 px-4">
@@ -233,7 +283,7 @@ export default function ExploreMapPage() {
               </div>
             )}
 
-            {filtered.map((prop) => (
+            {sortedFiltered.map((prop) => (
               <div
                 key={prop.id}
                 onClick={() => handleSelectProperty(prop)}
@@ -298,7 +348,7 @@ export default function ExploreMapPage() {
           } md:block flex-1 relative h-full w-full`}
         >
           <BasraLeafletMap
-            listings={filtered}
+            listings={sortedFiltered}
             selectedId={selectedProp?.id || null}
             onSelect={handleSelectProperty}
           />
@@ -345,10 +395,11 @@ export default function ExploreMapPage() {
 
                 <a
                   href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                    `مرحباً عقار مخرج، أنا مهتم بالعرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]. أرجو التأكد من توفره وترتيب المعاينة.`
+                    `السلام عليكم فريق عقار مَخْرَج، مهتم بهذا العرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]. بعده متوفر؟ أريد أرتّب معاينة.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackMetaEvent('Lead', { content_name: selectedProp.title, district: selectedProp.district, source: 'explore_map' })}
                   className="block w-full bg-slate-900 hover:bg-emerald-600 text-white text-center font-extrabold py-3 rounded-xl text-xs sm:text-sm transition-colors"
                 >
                   💬 تواصل واتساب للمعاينة والتفاصيل
@@ -359,8 +410,8 @@ export default function ExploreMapPage() {
                   className="block w-full text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border-2 border-amber-300 font-black py-2.5 px-3 rounded-xl text-xs transition-colors leading-relaxed"
                 >
                   {selectedProp.listing_type === 'rent'
-                    ? '📐 قبل الاستلام أو شراء عقار: اطلب فحصاً هندسياً للكهرباء والسباكة ←'
-                    : '📐 هل تنوي شراء هذا العقار؟ اطلب فحصاً هندسياً مستقلاً قبل الدفع ←'}
+                    ? '📐 قبل الاستلام أو شراء عقار: اطلب فحصاً هندسياً للكهرباء والصحيات والمجاري ←'
+                    : '📐 ناوي تشتري هذا العقار؟ اطلب فحص هندسي مستقل قبل ما تنطي العربون ←'}
                 </Link>
 
                 {selectedProp.listing_type !== 'rent' && (
@@ -368,7 +419,7 @@ export default function ExploreMapPage() {
                     href="/verify"
                     className="block w-full text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2 px-3 rounded-xl text-xs transition-colors"
                   >
-                    🛡️ افحص السند القانوني قبل دفع العربون ←
+                    🛡️ افحص الطابو والسند قبل ما تنطي العربون ←
                   </Link>
                 )}
 
