@@ -47,17 +47,9 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 
-const NON_BASRA_RE = /أربيل|اربيل|كوردستان|كردستان|بغداد|السليمانية|الموصل|النجف|كربلاء/;
-function toComparableIqd(item: Pick<MarketListing, 'price' | 'currency'>) {
-  const n = Number(item.price || 0);
-  if (item.currency === 'USD') return n * 1500;
-  return n < 10000 ? n * 1000000 : n;
-}
-function trackMetaEvent(eventName: string, params?: Record<string, string | number>) {
-  if (typeof window === 'undefined') return;
-  const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq;
-  if (typeof fbq === 'function') fbq('track', eventName, params || {});
-}
+const NON_BASRA_RE=new RegExp('أربيل|اربيل|كوردستان|كردستان|بغداد|السليمانية|الموصل|النجف|كربلاء');
+function toComparableIqd(item:Pick<MarketListing,'price'|'currency'>){const n=Number(item.price||0);if(item.currency==='USD')return n*1500;return n<10000?n*1000000:n;}
+function trackMetaEvent(eventName:string,params?:Record<string,string|number>){if(typeof window==='undefined')return;const fbq=(window as unknown as {fbq?:(...a:unknown[])=>void}).fbq;if(typeof fbq==='function')fbq('track',eventName,params||{});}
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
 
@@ -67,7 +59,7 @@ export default function ExploreMapPage() {
   const [filterType, setFilterType] = useState<'all' | 'rent' | 'sale' | 'exit'>('all');
   const [districtFilter, setDistrictFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default');
+  const [sortBy, setSortBy] = useState<'default'|'price_asc'|'price_desc'>('default');
   const [showGuide, setShowGuide] = useState(true);
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [selectedProp, setSelectedProp] = useState<MarketListing | null>(null);
@@ -84,16 +76,10 @@ export default function ExploreMapPage() {
         .order('is_vip', { ascending: false })
         .order('created_at', { ascending: false });
 
-      const raw = (data as MarketListing[]) || [];
-      const basraOnly = raw.filter((x) => !NON_BASRA_RE.test(`${x.title || ''} ${x.district || ''} ${x.city || ''}`));
+      const raw=(data as MarketListing[])||[];
+      const basraOnly=raw.filter((x)=>!NON_BASRA_RE.test([x.title,x.district,x.city].join(' ')));
       setListings(basraOnly);
-      if (typeof window !== 'undefined') {
-        const lid = new URLSearchParams(window.location.search).get('listing');
-        if (lid) {
-          const found = basraOnly.find((x) => x.id === lid);
-          if (found) setSelectedProp(found);
-        }
-      }
+      if(typeof window!=='undefined'){const lid=new URLSearchParams(window.location.search).get('listing');if(lid){const found=basraOnly.find((x)=>x.id===lid);if(found)setSelectedProp(found);}}
       setLoading(false);
     };
     fetchListings();
@@ -120,12 +106,10 @@ export default function ExploreMapPage() {
     });
   }, [listings, filterType, districtFilter, searchQuery]);
 
-  const sortedFiltered = useMemo(() => {
-    if (sortBy === 'default') return filtered;
-    return [...filtered].sort((a, b) =>
-      sortBy === 'price_asc' ? toComparableIqd(a) - toComparableIqd(b) : toComparableIqd(b) - toComparableIqd(a)
-    );
-  }, [filtered, sortBy]);
+  const sortedFiltered = useMemo(()=>{
+    if(sortBy==='default')return filtered;
+    return [...filtered].sort((a,b)=>sortBy==='price_asc'?toComparableIqd(a)-toComparableIqd(b):toComparableIqd(b)-toComparableIqd(a));
+  },[filtered,sortBy]);
 
   const handleSelectProperty = useCallback((prop: MarketListing) => {
     if (trapTimerRef.current) clearTimeout(trapTimerRef.current);
@@ -205,15 +189,7 @@ export default function ExploreMapPage() {
             placeholder="ابحث بالمنطقة أو نوع العقار..."
             className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:flex-1 sm:max-w-xs"
           />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'default' | 'price_asc' | 'price_desc')}
-            className="col-span-2 sm:col-span-1 p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-40"
-          >
-            <option value="default">✨ الأحدث والمميز</option>
-            <option value="price_asc">⬇️ الأرخص أولاً</option>
-            <option value="price_desc">⬆️ الأعلى سعراً</option>
-          </select>
+          <select value={sortBy} onChange={(e)=>setSortBy(e.target.value as 'default'|'price_asc'|'price_desc')} className="col-span-2 sm:col-span-1 p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-40"><option value="default">✨ الأحدث والمميز</option><option value="price_asc">⬇️ الأرخص أولاً</option><option value="price_desc">⬆️ الأعلى سعراً</option></select>
 
           <div className="hidden md:flex items-center gap-3 text-[11px] font-bold text-slate-500 mr-auto">
             <span className="flex items-center gap-1">
@@ -254,17 +230,7 @@ export default function ExploreMapPage() {
             </Link>
           </div>
 
-          {showGuide && (
-            <div className="mx-3 mt-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs relative">
-              <button type="button" onClick={() => setShowGuide(false)} className="absolute top-2 left-2 text-slate-400 hover:text-slate-700 font-bold">✕</button>
-              <div className="font-black text-emerald-900 mb-1">🧭 شلون تستخدم خريطة البصرة بـ 3 خطوات؟</div>
-              <div className="text-[11px] text-slate-700 space-y-0.5 font-semibold">
-                <div>1️⃣ اختر منطقتك (الجزائر، الطويسة، العشار...) وحدد بيع لو إيجار.</div>
-                <div>2️⃣ اضغط على أي دبوس لتشوف السعر الحقيقي بدون كلمة عالخاص.</div>
-                <div>3️⃣ راسلنا واتساب بضغطة زر للمعاينة أو لطلب بدائل أرخص مجاناً.</div>
-              </div>
-            </div>
-          )}
+          {showGuide && (<div className="mx-3 mt-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs relative"><button type="button" onClick={()=>setShowGuide(false)} className="absolute top-2 left-2 text-slate-400 hover:text-slate-700 font-bold">✕</button><div className="font-black text-emerald-900 mb-1">🧭 شلون تستخدم خريطة البصرة بـ 3 خطوات؟</div><div className="text-[11px] text-slate-700 space-y-0.5 font-semibold"><div>1️⃣ اختر منطقتك (الجزائر، الطويسة، العشار...) وحدد بيع لو إيجار.</div><div>2️⃣ اضغط على أي دبوس لتشوف السعر الحقيقي بدون كلمة عالخاص.</div><div>3️⃣ راسلنا واتساب بضغطة زر للمعاينة أو لطلب بدائل أرخص مجاناً.</div></div></div>)}
           <div className="p-3 space-y-2.5">
             {!loading && filtered.length === 0 && (
               <div className="text-center py-10 px-4">
@@ -399,7 +365,7 @@ export default function ExploreMapPage() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => trackMetaEvent('Lead', { content_name: selectedProp.title, district: selectedProp.district, source: 'explore_map' })}
+                  onClick={()=>trackMetaEvent('Lead',{content_name:selectedProp.title,district:selectedProp.district,source:'explore_map'})}
                   className="block w-full bg-slate-900 hover:bg-emerald-600 text-white text-center font-extrabold py-3 rounded-xl text-xs sm:text-sm transition-colors"
                 >
                   💬 تواصل واتساب للمعاينة والتفاصيل
