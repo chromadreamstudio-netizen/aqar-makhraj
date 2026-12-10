@@ -609,7 +609,7 @@ export default function ServicesPage() {
       });
 
       await notifyLead({
-        category: extraAnswer.includes('للمستقبل فقط') ? `\u{1F50D} [استفسار مستقبلي] حاسبة \u2014 ${selectedServiceLabel}` : `\u{1F525} [زبون جاد 15 ألف] حاسبة \u2014 ${selectedServiceLabel}`,
+        category: extraAnswer.includes('للمستقبل فقط') ? `🔍 [استفسار مستقبلي] حاسبة - ${selectedServiceLabel}` : `🔥 [زبون جاد 15 ألف] حاسبة - ${selectedServiceLabel}`,
         summary: `المنطقة: ${district} | القياس: ${quantity} ${breakdown.unitLabel} | التقدير: $${breakdown.minUsd.toLocaleString()} - $${breakdown.maxUsd.toLocaleString()}`,
         extra: combinedNotes.slice(0, 350),
         phone: normalizedPhone,
@@ -785,7 +785,376 @@ export default function ServicesPage() {
                           <option value="30">30 أمبير (بيت كبير / طابقين كاملين)</option>
                         </select>
                       ) : (
-                        <select required value={extraAnswer} onChange={(e) => setExtraAnswer(e.target.value)} className="w-full p-3.5 rounded-xl bg-white border-2 border-slate-200 focus:border-emerald-600 font-bold text-xs sm:text-sm text-slate-800 outline-none"><option value="" disabled>متى ناوي تباشر بالشغل؟ (اختر الموعد)</option><option value="جاهز للمباشرة خلال أيام (مستعجل \u{1F525})">\u{1F525} مستعجل - أباشر خلال أيام</option><option value="ناوي أباشر خلال أسبوعين إلى شهر \u{1F4C5}">\u{1F4C5} قريباً - خلال أسبوعين إلى شهر</option><option value="أستفسر عن التكلفة للمستقبل فقط \u{1F50D}">\u{1F50D} أستفسر عن التكلفة للمستقبل فقط</option></select>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          required
+                          min={qtyMeta.min}
+                          max={qtyMeta.max}
+                          value={quantity}
+                          onChange={(e) => setQuantity(e.target.value)}
+                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                          placeholder={qtyMeta.placeholder}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* خيارات مخصصة لكل خدمة */}
+                  {serviceType === 'building' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                          4. نوع البناء المطلوب
+                        </label>
+                        <select
+                          value={buildScope}
+                          onChange={(e) => setBuildScope(e.target.value)}
+                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-base outline-none focus:border-emerald-600"
+                        >
+                          <option value="structure_2">هيكل طابق واحد (أساس يتحمل طابقين)</option>
+                          <option value="structure_1">هيكل طابق واحد فقط (كرستة وعمل)</option>
+                          <option value="betlo">إعداد أرض ودفن وحدل وبتلو فقط</option>
+                          <option value="shops">بناء محلات تجارية</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                          5. مستوى الأرض مقارنة بالشارع
+                        </label>
+                        <select
+                          value={landLevel}
+                          onChange={(e) => setLandLevel(e.target.value)}
+                          className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-base outline-none focus:border-emerald-600"
+                        >
+                          <option value="normal">مساوية للشارع (دفن عادي)</option>
+                          <option value="low">منخفضة (تحتاج دفن سبيس وحدل إضافي)</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {serviceType === 'ac' && (
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                        4. نوع وطنية التبريد المطلوبة
+                      </label>
+                      <select
+                        value={acTonnage}
+                        onChange={(e) => setAcTonnage(e.target.value)}
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                      >
+                        <option value="1.5ton">سبلت 1.5 طن إنفرتر T3 (غرف نوم)</option>
+                        <option value="2ton">سبلت 2 طن إنفرتر T3 (صالة وغرف كبيرة)</option>
+                        <option value="3ton">سبلت 3 طن كنتوري / إنفرتر (استقبال)</option>
+                        <option value="duct">تبريد مركزي / دكت مخفي</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {serviceType === 'waterproofing' && (
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                        4. نوع العزل المطلوب
+                      </label>
+                      <select
+                        value={waterproofType}
+                        onChange={(e) => setWaterproofType(e.target.value)}
+                        className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                      >
+                        <option value="isogam_double">إيزوكام طبقتين مضاعف (الأنسب للبصرة)</option>
+                        <option value="isogam_single">إيزوكام طبقة واحدة مع دهان أساس</option>
+                        <option value="foam_shtayger">عزل حراري ومائي (فوم / شتايكر)</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {(serviceType === 'finishing' || serviceType === 'kitchen') && (
+                    <>
+                      {serviceType === 'finishing' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                          <div className="sm:col-span-2">
+                            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                              4. الحالة الحالية للبيت أو الشقة
+                            </label>
+                            <select
+                              value={currentCondition}
+                              onChange={(e) => setCurrentCondition(e.target.value)}
+                              className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-base outline-none focus:border-emerald-600"
+                            >
+                              <option value="skeleton">على الهيكل (بناء جديد يحتاج ترميم وتسليم مفتاح)</option>
+                              <option value="old">بيت / شقة قديمة (ترميم شامل ومعالجة رطوبة)</option>
+                              <option value="partial">ترميم جزئي (صبغ، سيراميك، صحيات، سقوف)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                              عدد الطوابق
+                            </label>
+                            <select
+                              value={floors}
+                              onChange={(e) => setFloors(e.target.value)}
+                              className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
+                            >
+                              <option value="1">طابق واحد</option>
+                              <option value="2">طابقان</option>
+                              <option value="3">3 طوابق</option>
+                            </select>
+                          </div>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-2">
+                          مستوى الكرستة والشغل
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { id: 'commercial', icon: '🥉', title: 'اقتصادي' },
+                            { id: 'deluxe', icon: '🥈', title: 'درجة أولى' },
+                            { id: 'super_deluxe', icon: '🥇', title: 'VIP فاخر' },
+                          ].map((lvl) => (
+                            <button
+                              key={lvl.id}
+                              type="button"
+                              onClick={() => setDesiredFinish(lvl.id)}
+                              className={`p-3 rounded-xl border-2 text-center transition-all active:scale-[0.98] ${
+                                desiredFinish === lvl.id
+                                  ? 'border-emerald-600 bg-emerald-50'
+                                  : 'border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              <div className="text-xl mb-1">{lvl.icon}</div>
+                              <div className="text-xs font-extrabold text-slate-800">{lvl.title}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {serviceType === 'finishing' && (
+                    <label className="flex items-center gap-3 bg-amber-50 p-3.5 rounded-xl border border-amber-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeSolar}
+                        onChange={(e) => setIncludeSolar(e.target.checked)}
+                        className="w-5 h-5 accent-emerald-600 shrink-0"
+                      />
+                      <span className="text-xs sm:text-sm font-bold text-slate-800">
+                        أضف تسعيرة منظومة طاقة شمسية 15 أمبير ويا الشغل ☀️
+                      </span>
+                    </label>
+                  )}
+
+                  {/* حقل اختياري للمستشار الهندسي الذكي */}
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                      ملاحظة أو مشكلة معينة يحللها لك المستشار الذكي (اختياري)
+                    </label>
+                    <input
+                      type="text"
+                      value={projectDetails}
+                      onChange={(e) => setProjectDetails(e.target.value)}
+                      placeholder="مثال: عندي رطوبة بالطابق الأرضي / أريد تأسيس أساس يتحمل طابقين..."
+                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-sm sm:text-base outline-none focus:border-emerald-600"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-slate-900 hover:bg-emerald-600 active:scale-[0.99] text-white font-extrabold text-base py-4 rounded-xl transition-all shadow-lg min-h-[54px]"
+                  >
+                    احسب المقايسة وحلّل مشروعي بالذكاء الاصطناعي 🤖📊
+                  </button>
+
+                  <a
+                    href={waQuickVoiceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackMetaEvent('Contact', { source: 'services_voice_wa' })}
+                    className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs sm:text-sm py-3.5 rounded-xl transition-all"
+                  >
+                    🎙️ مستعجل؟ دزّ بصمة صوتية مباشرة بالواتساب واحصل على 3 عروض
+                  </a>
+                </form>
+              ) : breakdown ? (
+                <div className="space-y-5">
+                  {/* شريط الملخص + زر التعديل */}
+                  <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        {selectedServiceLabel} • {district}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+                        {quantity} {breakdown.unitLabel}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormError('');
+                        setStep(1);
+                      }}
+                      className="text-xs font-extrabold text-slate-500 hover:text-slate-900 py-1 px-2"
+                    >
+                      تعديل الحساب ←
+                    </button>
+                  </div>
+
+                  {/* 1. بطاقة السعر الإجمالي + معامل المنطقة */}
+                  <div className="bg-slate-900 text-white p-5 rounded-2xl border-b-4 border-emerald-500 shadow-lg text-center space-y-1.5">
+                    <div className="inline-block text-[11px] font-bold bg-emerald-500/20 text-emerald-300 px-3 py-0.5 rounded-full">
+                      📍 {breakdown.districtProfile.badge}
+                    </div>
+                    <h3 className="text-xs sm:text-sm text-slate-300 font-bold">
+                      المقايسة التقديرية العادلة لـ ({breakdown.scopeLabel}):
+                    </h3>
+                    <div className="text-2xl sm:text-4xl font-black text-emerald-400" dir="ltr">
+                      ${breakdown.minUsd.toLocaleString('en-US')} - ${breakdown.maxUsd.toLocaleString('en-US')}
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-200 font-bold">
+                      تقريباً {formatIqdFromUsd(breakdown.minUsd)} إلى {formatIqdFromUsd(breakdown.maxUsd)} دينار عراقي
+                    </p>
+                  </div>
+
+                  {/* 2. تفصيل المقايسة الهندسية (4 بطاقات واضحة) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-slate-500">المواد (الكرستة)</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
+                        ${breakdown.materialsMin.toLocaleString()} - ${breakdown.materialsMax.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-slate-500">أجور العمل</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
+                        ${breakdown.laborMin.toLocaleString()} - ${breakdown.laborMax.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-slate-500">النقل والهدر</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
+                        ${breakdown.contingencyMin.toLocaleString()} - ${breakdown.contingencyMax.toLocaleString()}
+                      </div>
+                    </div>
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                      <div className="text-[11px] font-bold text-emerald-700">المدة المتوقعة</div>
+                      <div className="text-xs sm:text-sm font-black text-emerald-950 mt-1">
+                        {breakdown.durationDays}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3. بطاقة المستشار الهندسي الذكي (Gemini AI) */}
+                  <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 border border-emerald-500/40 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg">🤖</span>
+                        <h4 className="font-black text-sm sm:text-base text-emerald-300">
+                          تشخيص المستشار الهندسي الذكي لمنطقة {district}
+                        </h4>
+                      </div>
+                      {aiSource === 'gemini' && (
+                        <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
+                          تحليل فوري AI
+                        </span>
+                      )}
+                    </div>
+
+                    {aiLoading ? (
+                      <div className="space-y-2 py-2 animate-pulse">
+                        <div className="text-xs text-emerald-300 font-bold">
+                          جاري تحليل طبيعة منطقتك والمقايسة وكشف فخاخ التنفيذ...
+                        </div>
+                        <div className="h-3 bg-slate-700 rounded w-11/12" />
+                        <div className="h-3 bg-slate-700 rounded w-9/12" />
+                        <div className="h-3 bg-slate-700 rounded w-10/12" />
+                      </div>
+                    ) : aiAdvice ? (
+                      <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed">
+                        <div className="bg-slate-950/60 border border-slate-700/80 rounded-xl p-3">
+                          <span className="font-black text-emerald-400">📍 تشخيص منطقتك: </span>
+                          <span className="text-slate-200">{aiAdvice.areaInsight}</span>
+                        </div>
+                        <div className="bg-amber-500/10 border border-amber-400/30 rounded-xl p-3">
+                          <span className="font-black text-amber-300">⚠️ احذر فخ المقاولين: </span>
+                          <span className="text-amber-100">{aiAdvice.contractorTrap}</span>
+                        </div>
+                        <div className="bg-emerald-500/10 border border-emerald-400/30 rounded-xl p-3">
+                          <span className="font-black text-emerald-300">💡 نصيحة التوفير: </span>
+                          <span className="text-emerald-100">{aiAdvice.smartTip}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        📍 {breakdown.districtProfile.engineeringNote}. اطلب دائماً مقارنة 3 عروض مكتوبة بنفس نوعية المواد قبل دفع أي مبلغ.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 4. التحويل المؤهل لحسين بدون احتكاك مكرر */}
+                  {isSuccess ? (
+                    <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 text-center space-y-3.5">
+                      <div className="text-4xl">✅</div>
+                      <h4 className="font-black text-lg text-emerald-950">
+                        تم حفظ مقايستك وإبلاغ فريقنا بالبصرة!
+                      </h4>
+                      <p className="text-xs sm:text-sm text-emerald-900 leading-relaxed">
+                        سيتواصل معك أستاذ حسين قريباً — وإذا كنت مستعجلاً وتريد إرسال <strong className="text-emerald-950">بطاقة مشروعك الجاهزة</strong> له الآن مباشرة بالواتساب اضغط الزر أدناه:
+                      </p>
+                      <a
+                        href={buildProjectCardWaUrl(phone)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackMetaEvent('Contact', { source: 'hybrid_success_wa' })}
+                        className="block w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-4 rounded-xl shadow-lg transition text-sm sm:text-base"
+                      >
+                        💬 إرسال بطاقة المشروع الجاهزة لواتساب حسين الآن
+                      </a>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={handleSubmitLead}
+                      className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5"
+                    >
+                      <input
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={websiteTrap}
+                        onChange={(e) => setWebsiteTrap(e.target.value)}
+                        className="hidden"
+                        aria-hidden="true"
+                      />
+
+                      <div className="space-y-1">
+                        <h4 className="font-black text-sm sm:text-base text-slate-900">
+                          الخطوة الأخيرة: استلم عروض أسعار تنافسية لهذه المقايسة (مجاناً)
+                        </h4>
+                        <p className="text-xs text-emerald-800 font-bold">
+                          💬 {aiAdvice?.qualifyingQuestion || 'متى تنوي البدء بالمشروع، وهل لديك صور أو تفاصيل إضافية؟'}
+                        </p>
+                      </div>
+
+                      {formError && (
+                        <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3.5 py-2.5 rounded-xl">
+                          ⚠️ {formError}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          required
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="رقم الواتساب (077xxxxxxxx)"
+                          className="w-full p-3.5 rounded-xl bg-white border-2 border-slate-200 focus:border-emerald-600 font-bold text-center text-base outline-none"
+                          dir="ltr"
+                        />
+                        <select required value={extraAnswer} onChange={(e) => setExtraAnswer(e.target.value)} className="w-full p-3.5 rounded-xl bg-white border-2 border-slate-200 focus:border-emerald-600 font-bold text-xs sm:text-sm text-slate-800 outline-none"><option value="" disabled>متى ناوي تباشر بالشغل؟ (اختر الموعد)</option><option value="جاهز للمباشرة خلال أيام (مستعجل 🔥)">🔥 مستعجل - أباشر خلال أيام</option><option value="ناوي أباشر خلال أسبوعين إلى شهر 📅">📅 قريباً - خلال أسبوعين إلى شهر</option><option value="أستفسر عن التكلفة للمستقبل فقط 🔍">🔍 أستفسر عن التكلفة للمستقبل فقط</option></select>
                       </div>
 
                       <button
