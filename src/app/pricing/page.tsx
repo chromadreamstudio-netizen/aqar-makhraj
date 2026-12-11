@@ -7,383 +7,468 @@ import { ADMIN_WHATSAPP, notifyLead } from '@/lib/basraData';
 
 const ON_DEMAND_SERVICES = [
   {
-    id: 'vip-pin',
-    title: 'دبوس ذهبي VIP على الخريطة',
-    price: '20,000 د.ع / شهرياً',
-    desc: 'تثبيت شقتك أو عقارك بأعلى خريطة البصرة والصفحة الرئيسية بـ 5 أضعاف المشاهدات.',
+    id: 'snagging',
+    title: 'الفحص الهندسي الميداني قبل الشراء أو الاستلام',
+    price: 'حسب المساحة',
+    desc: 'فحص شامل للكهرباء والصحيات والرطوبة والمجاري بتقرير فني واضح يحميك قبل دفع العربون أو الاستلام.',
+    href: '/services/snagging',
+    cta: 'اطلب الفحص الهندسي ←',
   },
   {
-    id: 'safety-report',
-    title: 'تقرير الأمان المعتمد قبل العربون',
-    price: '75$ - 100$ / للطلب',
-    desc: 'كشف موقعي مصور من فريقنا بالبصرة + مراجعة السند قانونياً مع محامٍ شريك قبل دفع أي عربون.',
+    id: 'verify',
+    title: 'التحقق من الطابو والسند قبل العربون',
+    price: 'فحص أولي مجاني',
+    desc: 'مراجعة مبدئية لتفاصيل السند والموقف القانوني وتوجيهك للخطوات السليمة لحماية فلوسك في البصرة.',
+    href: '/verify',
+    cta: 'افحص السند الآن ←',
   },
   {
     id: 'expat-check',
-    title: 'كشف موقعي مصور للمغتربين',
+    title: 'كشف موقعي مصوّر للمغتربين بالبصرة',
     price: '60$ / للطلب',
-    desc: 'فيديو ميداني 5 دقائق للبيت والشارع والجوار والخدمات قبل أن تحوّل دولاراً من الخارج.',
-  },
-  {
-    id: 'featured-swap',
-    title: 'تمييز طلب المراوس السري',
-    price: '15,000 د.ع / للطلب',
-    desc: 'أولوية المطابقة السرية لشقتك أو بيتك أو سيارتك مع الجادين في البصرة بدون نشر رقمك.',
+    desc: 'زيارة ميدانية وفيديو مفصّل للبيت والشارع والجوار والخدمات قبل أن تحوّل دولاراً واحداً من الخارج.',
+    planLabel: 'كشف موقعي مصور للمغتربين (60$)',
+    roleDefault: 'مشتري / مغترب',
+    cta: 'اطلب الكشف المصوّر',
   },
 ];
 
 export default function PricingPage() {
-  const [billing, setBilling] = useState<'monthly' | 'annual'>('annual');
-  const [selectedPlan, setSelectedPlan] = useState('باقة الأعمال PRO (مكاتب وشركات)');
+  const [selectedPlan, setSelectedPlan] = useState(
+    'شراكة مقاولين وشركات تنفيذ (عمولة نجاح)'
+  );
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState('مكتب عقاري');
+  const [role, setRole] = useState('مقاول / شركة تنفيذ');
   const [notes, setNotes] = useState('');
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const selectAndScroll = (planLabel: string) => {
+  const selectAndScroll = (planLabel: string, defaultRole?: string) => {
     setSelectedPlan(planLabel);
+    if (defaultRole) setRole(defaultRole);
     setSent(false);
-    const el = document.getElementById('activate-box');
+    const el = document.getElementById('partner-box');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleActivate = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!phone.trim()) return;
     setSending(true);
     await notifyLead({
-      category: `طلب تفعيل باقة SaaS - ${selectedPlan}`,
-      summary: `الباقة: ${selectedPlan} (${billing === 'annual' ? 'سنوي' : 'شهري'}) | الصفة: ${role}`,
+      category: `طلب شراكة / خدمة - ${selectedPlan}`,
+      summary: `المسار: ${selectedPlan} | الصفة: ${role}`,
       phone: phone.trim(),
-      extra: `الاسم: ${name || '-'} | ملاحظات: ${notes || '-'}`,
+      extra: `الاسم: ${name || '-'} | المنطقة والتفاصيل: ${notes || '-'}`,
     });
     setSending(false);
     setSent(true);
   };
 
-  const waActivateUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    `السلام عليكم فريق عقار مخرج\nأرغب بتفعيل: ${selectedPlan} (${billing === 'annual' ? 'اشتراك سنوي' : 'اشتراك شهري'})\n- الاسم: ${name}\n- رقم الهاتف: ${phone}\n- الصفة: ${role}\n- طريقة الدفع المفضلة: سوبر كي`
+  const waUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+    `السلام عليكم إدارة عقار مَخْرَج بالبصرة\nأرغب بالتنسيق بخصوص: ${selectedPlan}\n- الاسم: ${name || '-'}\n- رقم الهاتف: ${phone}\n- الصفة: ${role}\n- المنطقة / التفاصيل: ${notes || '-'}`
   )}`;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900" dir="rtl">
       <Navbar />
 
-      {/* HEADER */}
+      {/* الهيدر الرئيسي */}
       <section className="bg-slate-950 text-white py-14 sm:py-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center">
+        <div className="max-w-5xl mx-auto px-4 text-center">
           <span className="inline-block bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-black px-4 py-1.5 rounded-full mb-4">
-            باقات عقار مخرج • شفافية كاملة ودفع سهل عبر سوبر كي
+            آلية العمل والشراكة في البصرة • شفافية كاملة بدون رسوم مخفية
           </span>
           <h1 className="text-3xl sm:text-5xl font-black leading-tight mb-4">
-            مجاني للمواطن.. <span className="text-emerald-400">ومضاعف أرباح</span> للمحترفين
+            مجاني لصاحب البيت..{' '}
+            <span className="text-emerald-400">وشراكة نجاح</span> للمحترفين
           </h1>
-          <p className="text-slate-300 text-sm sm:text-lg max-w-2xl mx-auto mb-8">
-            اختر الباقة المناسبة لهدفك: سواء كنت مواطناً تبحث بأمان، مكتباً عقارياً، شركة ترميم وتسليم مفتاح وطاقة، أو مستثمر كاش.
+          <p className="text-slate-300 text-sm sm:text-lg max-w-2xl mx-auto">
+            نعمل بنموذج واضح وعادل للجميع في البصرة: أدوات مجانية للمواطن، وشراكة
+            عمولة نجاح للمقاولين بدون مبالغ مقدمة، ومقاعد محدودة لمكاتب العقار
+            المعتمدة.
           </p>
-
-          {/* MONTHLY / ANNUAL TOGGLE */}
-          <div className="inline-flex items-center bg-slate-900 border border-slate-700 p-1.5 rounded-2xl">
-            <button
-              type="button"
-              onClick={() => setBilling('monthly')}
-              className={`px-5 py-2.5 rounded-xl text-sm font-black transition ${
-                billing === 'monthly' ? 'bg-white text-slate-950 shadow' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              دفع شهري
-            </button>
-            <button
-              type="button"
-              onClick={() => setBilling('annual')}
-              className={`px-5 py-2.5 rounded-xl text-sm font-black transition flex items-center gap-2 ${
-                billing === 'annual' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <span>دفع سنوي</span>
-              <span className="bg-slate-950 text-amber-400 text-[11px] px-2 py-0.5 rounded-full">
-                وفر 25%
-              </span>
-            </button>
-          </div>
         </div>
       </section>
 
-      {/* 3 MAIN SAAS TIERS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8 pb-14">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-7">
-          {/* TIER 1: FREE */}
+      {/* المسارات الثلاثة */}
+      <section className="max-w-6xl mx-auto px-4 -mt-10 pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          {/* 1. للمواطن وصاحب البيت */}
           <div className="bg-white rounded-3xl p-7 border border-slate-200 shadow-sm flex flex-col justify-between">
             <div>
-              <div className="text-xs font-black text-emerald-700 bg-emerald-50 inline-block px-3 py-1 rounded-full mb-4">
-                للأفراد والعوائل
-              </div>
-              <h2 className="text-2xl font-black text-slate-900">الباقة المجانية</h2>
-              <p className="text-xs text-slate-500 mt-1">كل الأدوات الأساسية لحمايتك ومساعدتك بالبصرة</p>
-              <div className="my-6">
-                <span className="text-4xl font-black text-slate-900">0 د.ع</span>
-                <span className="text-xs font-bold text-slate-500 mr-2">مجاناً للأبد</span>
-              </div>
-              <ul className="space-y-3 text-sm text-slate-700 font-medium mb-8">
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>تصفح خريطة إيجارات وعقارات البصرة بأسعار معلنة</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>استخدام مؤشر أسعار البصرة 2026 بـ 30 ثانية</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>فحص أولي مجاني للسند والسعر في شبكة الثقة</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>استلام 3 عروض من شركات الترميم وتسليم مفتاح والطاقة (0% عمولة)</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>نشر إعلان شقة أو عقار عادي مجاناً</span>
-                </li>
-              </ul>
-            </div>
-            <Link
-              href="/explore"
-              className="block text-center bg-slate-100 hover:bg-slate-200 text-slate-900 font-black py-3.5 rounded-2xl text-sm transition"
-            >
-              ابدأ الاستخدام مجاناً
-            </Link>
-          </div>
+              <span className="inline-block bg-slate-100 text-slate-700 text-xs font-black px-3 py-1 rounded-full mb-4">
+                للأفراد وأصحاب البيوت
+              </span>
+              <h2 className="text-2xl font-black text-slate-900">
+                المواطن وصاحب البيت
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                كل الأدوات الأساسية لخدمتك وحمايتك في البصرة
+              </p>
 
-          {/* TIER 2: PRO BUSINESS (MOST POPULAR) */}
-          <div className="bg-white rounded-3xl p-7 border-2 border-emerald-600 shadow-2xl relative flex flex-col justify-between">
-            <div className="absolute -top-3.5 left-6 bg-emerald-600 text-white text-xs font-black px-4 py-1 rounded-full shadow">
-              الأكثر طلباً للمكاتب والشركات
-            </div>
-            <div>
-              <div className="text-xs font-black text-emerald-700 bg-emerald-50 inline-block px-3 py-1 rounded-full mb-4">
-                لمكاتب العقار وشركات الترميم وتسليم مفتاح والطاقة
-              </div>
-              <h2 className="text-2xl font-black text-slate-900">باقة الأعمال PRO</h2>
-              <p className="text-xs text-slate-500 mt-1">حوّل منصتنا إلى مصدر زبائنك اليومي بالبصرة</p>
-              <div className="my-6">
-                <span className="text-4xl font-black text-emerald-700">
-                  {billing === 'annual' ? '$30' : '$40'}
-                </span>
-                <span className="text-xs font-bold text-slate-500 mr-2">
-                  / شهرياً {billing === 'annual' ? '(تدفع 360$ سنوياً • وفر 120$)' : '(أو 60 ألف د.ع سوبر كي)'}
+              <div className="my-6 flex items-baseline gap-2">
+                <span className="text-4xl font-black text-slate-900">0 د.ع</span>
+                <span className="text-xs font-bold text-emerald-700">
+                  بدون عمولة على صاحب البيت
                 </span>
               </div>
-              <ul className="space-y-3 text-sm text-slate-800 font-semibold mb-8">
-                <li className="flex items-start gap-2.5">
+
+              <ul className="space-y-3 text-sm text-slate-700 font-medium mb-8">
+                <li className="flex items-start gap-2">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>شارة شريك موثق بالبصرة على الخريطة والملف</span>
+                  <span>تصفح خريطة البصرة بأسعار معلنة وواضحة</span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>3 دبابيس ذهبية VIP شهرياً بأعلى خريطة البصرة</span>
-                </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
                   <span>
-                    الدخول إلى <strong>شبكة المطابقة السرية للمكاتب (Blind MLS)</strong> بتقاسم عمولة 50/50
+                    استخدام حاسبة تكلفة البناء والترميم ومؤشر الأسعار فوراً
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>أولوية استلام زبائن الترميم وتسليم مفتاح والطاقة والعزل المؤهلين</span>
+                  <span>
+                    ترتيب كشف ميداني وإصدار عرض سعر رسمي ومكتوب بإشراف الإدارة
+                  </span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <span className="text-emerald-600 font-black mt-0.5">✓</span>
-                  <span>ربط مباشر بواتساب المكتب وتقارير أداء شهرية</span>
+                  <span>
+                    إضافة عقارك أو تقديم طلب تخارج سريع بدون عمولة على البائع
+                  </span>
                 </li>
               </ul>
             </div>
+
+            <div className="space-y-2.5">
+              <Link
+                href="/services"
+                className="block text-center bg-slate-900 hover:bg-emerald-600 text-white font-black py-3.5 rounded-2xl text-sm transition"
+              >
+                احسب تكلفة مشروعك الآن
+              </Link>
+              <Link
+                href="/explore"
+                className="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition"
+              >
+                أو تصفح خريطة البصرة ←
+              </Link>
+            </div>
+          </div>
+
+          {/* 2. للمقاولين وشركات التنفيذ */}
+          <div className="bg-white rounded-3xl p-7 border-2 border-emerald-600 shadow-2xl relative flex flex-col justify-between">
+            <div className="absolute -top-3.5 left-6 bg-emerald-600 text-white text-xs font-black px-4 py-1 rounded-full shadow">
+              نموذج الشراكة الفعلي للمقاولين
+            </div>
+
+            <div>
+              <span className="inline-block bg-emerald-50 text-emerald-800 text-xs font-black px-3 py-1 rounded-full mb-4">
+                للمقاولين وشركات البناء والترميم والطاقة
+              </span>
+              <h2 className="text-2xl font-black text-slate-900">
+                شراكة التنفيذ بالعمولة
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                نربح معك فقط عندما تتعاقد فعلياً مع العميل
+              </p>
+
+              <div className="my-6">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl font-black text-emerald-700">
+                    0 د.ع
+                  </span>
+                  <span className="text-sm font-extrabold text-slate-700">
+                    مقدم أو اشتراك شهري
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-slate-500 mt-1">
+                  عمولة نجاح متفق عليها عند توقيع العقد واستلام العربون فقط
+                </p>
+              </div>
+
+              <ul className="space-y-3 text-sm text-slate-800 font-semibold mb-8">
+                <li className="flex items-start gap-2">
+                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
+                  <span>
+                    لا رسوم اشتراك شهرية ولا رسوم فتح أرقام — لا تدفع شيئاً مقدماً
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
+                  <span>
+                    المنصة تتحمل الإعلانات والتسويق والرد الأولي وفلترة الجادين
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
+                  <span>
+                    تستلم طلبات واضحة بالمنطقة والمساحة وموعد المباشرة الفعلي
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-emerald-600 font-black mt-0.5">✓</span>
+                  <span>
+                    اتفاقية شراكة تجريبية شفافة ومكتوبة تحفظ حقوق الطرفين
+                  </span>
+                </li>
+              </ul>
+            </div>
+
             <button
               type="button"
-              onClick={() => selectAndScroll('باقة الأعمال PRO (مكاتب وشركات)')}
+              onClick={() =>
+                selectAndScroll(
+                  'شراكة مقاولين وشركات تنفيذ (عمولة نجاح)',
+                  'مقاول / شركة تنفيذ'
+                )
+              }
               className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-4 rounded-2xl text-sm shadow-lg shadow-emerald-600/20 transition"
             >
-              فعّل باقة PRO عبر سوبر كي
+              قدّم كشريك تنفيذ معتمد بالبصرة
             </button>
           </div>
 
-          {/* TIER 3: VIP ELITE */}
-          <div className="bg-slate-950 text-white rounded-3xl p-7 border border-amber-400/50 shadow-2xl flex flex-col justify-between">
+          {/* 3. لمكاتب العقار والمطورين B2B */}
+          <div className="bg-slate-900 text-white rounded-3xl p-7 border border-amber-400/40 shadow-xl flex flex-col justify-between">
             <div>
-              <div className="text-xs font-black text-slate-950 bg-amber-400 inline-block px-3 py-1 rounded-full mb-4">
-                لمستثمري الكاش والمطورين والشركات الأجنبية
-              </div>
-              <h2 className="text-2xl font-black text-white">عضوية النخبة VIP Elite</h2>
-              <p className="text-xs text-slate-400 mt-1">وصول حصري للصفقات الكبرى قبل نزولها للسوق</p>
+              <span className="inline-block bg-amber-400/20 text-amber-300 text-xs font-black px-3 py-1 rounded-full mb-4">
+                لمكاتب العقار والمطورين في البصرة
+              </span>
+              <h2 className="text-2xl font-black text-white">
+                حصرية المناطق (B2B)
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                مقاعد محدودة جداً لكل منطقة على خريطة البصرة
+              </p>
+
               <div className="my-6">
-                <span className="text-4xl font-black text-amber-400">
-                  {billing === 'annual' ? '$60' : '$80'}
-                </span>
-                <span className="text-xs font-bold text-slate-400 mr-2">
-                  / شهرياً {billing === 'annual' ? '(تدفع 720$ سنوياً • وفر 240$)' : '(أو 120 ألف د.ع سوبر كي)'}
-                </span>
+                <div className="text-3xl font-black text-amber-400">
+                  حسب المنطقة
+                </div>
+                <p className="text-xs font-bold text-slate-400 mt-1">
+                  اتفاق شهري أو مقاسمة دلالية (حد أقصى مكتبين لكل منطقة)
+                </p>
               </div>
+
               <ul className="space-y-3 text-sm text-slate-200 font-medium mb-8">
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <span className="text-amber-400 font-black mt-0.5">✓</span>
                   <span>
-                    دخول <strong>غرفة اللقطات ومزاد الـ 72 ساعة المغلق</strong> (عقارات أقل من السوق بـ 15% - 20%)
+                    اعتماد مكتبك كـ <strong>المكتب الرسمي لمنطقتك</strong> على
+                    خريطة البصرة
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <span className="text-amber-400 font-black mt-0.5">✓</span>
                   <span>
-                    أولوية <strong>أفواج الشراء الجماعي</strong> لانتزاع خصم 12% - 15% من المطورين
+                    توجيه استفسارات المشترين الكاش وطلبات البدائل في منطقتك مباشرة
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <span className="text-amber-400 font-black mt-0.5">✓</span>
                   <span>
-                    هيكلة صفقات <strong>الأقساط الآمنة بين الأفراد بدون بنك</strong> بعقود محمية
+                    أولوية تسويق صفقات التنازل والتخارج ووحدات المجمعات السكنية
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
+                <li className="flex items-start gap-2">
                   <span className="text-amber-400 font-black mt-0.5">✓</span>
                   <span>
-                    بوابة <strong>سكن الشركات الأجنبية واللوجستيات B2B</strong> (البصرة والفاو)
+                    تقارير واضحة بحجم الطلبات والزيارات الحقيقية في منطقتك
                   </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <span className="text-amber-400 font-black mt-0.5">✓</span>
-                  <span>تقرير مجاني واحد سنوياً من شبكة الثقة قبل العربون</span>
                 </li>
               </ul>
             </div>
+
             <button
               type="button"
-              onClick={() => selectAndScroll('عضوية النخبة VIP Elite (مستثمرين ومطورين)')}
+              onClick={() =>
+                selectAndScroll(
+                  'حجز منطقة لمكتب عقار / مطور (B2B)',
+                  'مكتب عقاري / مطور'
+                )
+              }
               className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-4 rounded-2xl text-sm transition"
             >
-              انضم إلى نادي النخبة VIP Elite
+              استفسر عن حجز منطقتك الآن
             </button>
           </div>
         </div>
       </section>
 
-      {/* ON-DEMAND PAY-PER-SERVICE GRID */}
+      {/* الخدمات المستقلة عند الطلب */}
       <section className="bg-white border-y border-slate-200 py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="text-xs font-black text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
-              بدون اشتراك شهري إجباري
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="text-center mb-10">
+            <span className="inline-block bg-slate-100 text-slate-700 text-xs font-black px-3.5 py-1 rounded-full mb-3">
+              خدمات حماية مستقلة عند الطلب
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
-              خدمات الحماية والتمييز بالطلب (ادفع فقط عند الحاجة)
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+              احمِ قرارك العقاري قبل دفع العربون
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {ON_DEMAND_SERVICES.map((srv) => (
               <div
                 key={srv.id}
                 className="bg-slate-50 rounded-3xl p-6 border border-slate-200 flex flex-col justify-between"
               >
                 <div>
-                  <div className="text-emerald-700 font-black text-lg mb-2">{srv.price}</div>
-                  <h3 className="font-black text-slate-900 text-base mb-2">{srv.title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed mb-5">{srv.desc}</p>
+                  <div className="text-xs font-black text-emerald-700 mb-2">
+                    {srv.price}
+                  </div>
+                  <h3 className="text-base font-black text-slate-900 mb-2">
+                    {srv.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed mb-5">
+                    {srv.desc}
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => selectAndScroll(`${srv.title} (${srv.price})`)}
-                  className="w-full bg-slate-900 hover:bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-xs transition"
-                >
-                  اطلب الخدمة الآن
-                </button>
+
+                {srv.href ? (
+                  <Link
+                    href={srv.href}
+                    className="block w-full text-center bg-slate-900 hover:bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-xs transition"
+                  >
+                    {srv.cta}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      selectAndScroll(
+                        srv.planLabel || srv.title,
+                        srv.roleDefault
+                      )
+                    }
+                    className="w-full bg-slate-900 hover:bg-emerald-600 text-white font-extrabold py-2.5 rounded-xl text-xs transition"
+                  >
+                    {srv.cta}
+                  </button>
+                )}
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ACTIVATION BOX */}
-      <section id="activate-box" className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+      {/* نموذج التواصل المباشر */}
+      <section id="partner-box" className="max-w-3xl mx-auto px-4 py-14">
         <div className="bg-white rounded-3xl p-7 sm:p-10 border border-slate-200 shadow-xl">
           <div className="text-center mb-6">
-            <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-3 py-1 rounded-full">
-              تفعيل فوري خلال 15 دقيقة
+            <span className="inline-block bg-emerald-50 text-emerald-800 text-xs font-black px-3.5 py-1 rounded-full">
+              تواصل مباشر مع إدارة البصرة
             </span>
-            <h2 className="text-2xl font-black text-slate-900 mt-3">طلب تفعيل الباقة أو الخدمة</h2>
+            <h2 className="text-2xl font-black text-slate-900 mt-3">
+              طلب شراكة أو حجز منطقة
+            </h2>
             <p className="text-xs text-slate-500 mt-1">
-              الخدمة المختارة: <strong className="text-emerald-700">{selectedPlan}</strong>
+              المسار المختار حالياً:{' '}
+              <strong className="text-emerald-700">{selectedPlan}</strong>
             </p>
           </div>
 
           {sent ? (
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-4">
-              <div className="text-emerald-800 font-black text-lg">
-                ✓ تم استلام طلب التفعيل بنجاح!
-              </div>
+              <div className="text-3xl">✅</div>
+              <h3 className="text-lg font-black text-emerald-900">
+                تم استلام طلبك بنجاح
+              </h3>
               <p className="text-xs text-slate-600">
-                فريقنا بالبصرة استلم إشعاراً فورياً. لتسريع التفعيل عبر سوبر كي اضغط الزر أدناه:
+                وصل إشعار فوري لإدارة عقار مَخْرَج بالبصرة. للتنسيق المباشر مع
+                أستاذ حسين اضغط الزر أدناه:
               </p>
               <a
-                href={waActivateUrl}
+                href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-black px-7 py-3.5 rounded-2xl text-sm transition"
               >
-                إتمام التفعيل عبر واتساب (سوبر كي)
+                💬 متابعة الطلب عبر واتساب الإدارة
               </a>
             </div>
           ) : (
-            <form onSubmit={handleActivate} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 mb-1.5">الاسم أو اسم المكتب / الشركة</label>
+                  <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                    الاسم أو اسم الشركة / المكتب
+                  </label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="مثال: مكتب الرافدين / شركة النور"
-                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold"
+                    placeholder="مثال: مكتب النخيل / شركة البناء الحديث"
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold outline-none focus:border-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 mb-1.5">رقم الواتساب</label>
+                  <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                    رقم الهاتف (واتساب)
+                  </label>
                   <input
                     type="tel"
                     required
+                    dir="ltr"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="077xxxxxxxx"
-                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold"
+                    placeholder="077XXXXXXXX"
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-left outline-none focus:border-emerald-600"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-extrabold text-slate-700 mb-1.5">صفتك في السوق</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold"
-                >
-                  <option value="مكتب عقاري">مكتب عقاري</option>
-                  <option value="شركة ترميم وتسليم مفتاح / طاقة / تبريد">شركة ترميم وتسليم مفتاح / طاقة شمسية / تبريد / عزل</option>
-                  <option value="مستثمر كاش">مستثمر كاش (غرفة اللقطات / الشراء الجماعي)</option>
-                  <option value="مطور عقاري">مطور عقاري / إدارة مجمع سكني</option>
-                  <option value="صاحب عقار / مغترب">صاحب عقار / مشتري / مغترب</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                    الصفة
+                  </label>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold bg-white outline-none focus:border-emerald-600"
+                  >
+                    <option value="مقاول / شركة تنفيذ">مقاول / شركة تنفيذ</option>
+                    <option value="مكتب عقاري / مطور">مكتب عقاري / مطور</option>
+                    <option value="مشتري / مغترب">مشتري / مغترب</option>
+                    <option value="أخرى">أخرى</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                    المسار المطلوب
+                  </label>
+                  <select
+                    value={selectedPlan}
+                    onChange={(e) => setSelectedPlan(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold bg-white outline-none focus:border-emerald-600"
+                  >
+                    <option value="شراكة مقاولين وشركات تنفيذ (عمولة نجاح)">
+                      شراكة مقاولين وشركات تنفيذ (0 مقدم)
+                    </option>
+                    <option value="حجز منطقة لمكتب عقار / مطور (B2B)">
+                      حجز منطقة لمكتب عقار / مطور (B2B)
+                    </option>
+                    <option value="كشف موقعي مصور للمغتربين (60$)">
+                      كشف موقعي مصور للمغتربين (60$)
+                    </option>
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold text-slate-700 mb-1.5">ملاحظات إضافية (اختياري)</label>
+                <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                  المناطق التي تغطيها بالبصرة أو تفاصيل إضافية
+                </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="اذكر تخصصك أو المنطقة التي تعمل بها في البصرة..."
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold"
+                  placeholder="مثال: نغطي الطويسة والقبلة وأبي الخصيب — تخصص بناء وترميم وتشطيب كامل..."
+                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold outline-none focus:border-emerald-600"
                 />
               </div>
 
@@ -392,7 +477,7 @@ export default function PricingPage() {
                 disabled={sending}
                 className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black py-4 rounded-2xl text-base shadow-lg transition"
               >
-                {sending ? 'جاري إرسال طلب التفعيل...' : 'إرسال طلب التفعيل الآن'}
+                {sending ? 'جاري إرسال الطلب...' : 'إرسال طلب الشراكة للإدارة'}
               </button>
             </form>
           )}
