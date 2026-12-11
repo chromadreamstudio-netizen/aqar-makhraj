@@ -538,28 +538,28 @@ export default function ServicesPage() {
 
   const buildProjectCardWaUrl = (customerPhone?: string) => {
     if (!breakdown) return `https://wa.me/${cleanAdminWa}`;
+    const clean = function(t: string) { return t.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\uFE0F]/g, '').replace(/\s+/g, ' ').trim(); };
     const lines = [
-      'السلام عليكم أستاذ حسين (فريق عقار مَخْرَج بالبصرة) 👋',
+      'السلام عليكم أستاذ حسين (فريق عقار مَخْرَج بالبصرة)',
       'استخدمت الحاسبة الهندسية بالموقع وأريد عرض سعر رسمي وترتيب كشف ميداني لهذا المشروع:',
       '━━━━━━━━━━━━━━━',
-      `🛠️ الخدمة: ${selectedServiceLabel}`,
-      `📍 المنطقة: ${district}`,
-      `📐 القياس والتفصيل: ${quantity} ${breakdown.unitLabel} — ${breakdown.scopeLabel}`,
-      `💰 المقايسة التقديرية: $${breakdown.minUsd.toLocaleString('en-US')} إلى $${breakdown.maxUsd.toLocaleString('en-US')} (تقريباً ${formatIqdFromUsd(breakdown.minUsd)} - ${formatIqdFromUsd(breakdown.maxUsd)} د.ع)`,
-      `⏱️ المدة المتوقعة: ${breakdown.durationDays}`,
+      `- الخدمة: ${selectedServiceLabel}`,
+      `- المنطقة: ${district}`,
+      `- القياس والتفصيل: ${quantity} ${breakdown.unitLabel} - ${breakdown.scopeLabel}`,
+      `- المقايسة التقديرية: $${breakdown.minUsd.toLocaleString('en-US')} إلى $${breakdown.maxUsd.toLocaleString('en-US')} (تقريباً ${formatIqdFromUsd(breakdown.minUsd)} - ${formatIqdFromUsd(breakdown.maxUsd)} د.ع)`,
+      `- المدة المتوقعة: ${breakdown.durationDays}`,
     ];
     if (projectDetails.trim()) {
-      lines.push(`📝 تفاصيل المكان: ${projectDetails.trim()}`);
+      lines.push(`- تفاصيل المكان: ${clean(projectDetails)}`);
     }
     if (extraAnswer.trim()) {
-      lines.push(`💬 إجابتي/موعد التنفيذ: ${extraAnswer.trim()}`);
+      lines.push(`- موعد التنفيذ: ${clean(extraAnswer)}`);
     }
     if (customerPhone) {
-      lines.push(`📱 رقمي المسجّل: ${customerPhone}`);
+      lines.push(`- رقمي المسجّل: ${customerPhone}`);
     }
     lines.push('━━━━━━━━━━━━━━━');
-    lines.push('بانتظار ترتيب العروض الثلاثة من الشركات المعتمدة 👍');
-
+    lines.push('بانتظار تواصلكم لترتيب الكشف الميداني وعرض السعر الرسمي.');
     return `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(lines.join('\n'))}`;
   };
 
