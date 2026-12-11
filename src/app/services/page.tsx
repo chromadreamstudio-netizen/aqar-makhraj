@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import { supabase } from '../../lib/supabase';
@@ -262,6 +262,24 @@ export default function ServicesPage() {
   const cleanAdminWa = normalizeIraqiPhone(
     String(ADMIN_WHATSAPP || '9647726394755')
   );
+
+  useEffect(()=>{
+    if(typeof window==='undefined')return;
+    const p=new URLSearchParams(window.location.search);
+    const svc=p.get('service');
+    const ok:ServiceId[]=['finishing','building','solar','ac','kitchen','waterproofing'];
+    if(svc&&ok.includes(svc as ServiceId))setServiceType(svc as ServiceId);
+    const d=(p.get('district')||'').trim();
+    if(d){
+      const list=(BASRA_DISTRICTS as unknown[]).map(x=>typeof x==='string'?x:String((x as {name?:string;label?:string})?.name||(x as {label?:string})?.label||'')).filter(Boolean);
+      const m=list.find(x=>x===d||x.includes(d)||d.includes(x));
+      if(m)setDistrict(m);
+    }
+    const a=Number(p.get('area')||0);
+    if(Number.isFinite(a)&&a>=20&&a<=5000)setQuantity(String(Math.round(a)));
+    const t=(p.get('title')||'').trim();
+    if(t)setProjectDetails('بخصوص العقار على خريطة البصرة: '+t);
+  },[]);
 
   const handleSelectService = (id: ServiceId) => {
     setServiceType(id);
@@ -609,7 +627,7 @@ export default function ServicesPage() {
       });
 
       await notifyLead({
-        category: extraAnswer.includes('للمستقبل فقط') ? `🔍 [استفسار مستقبلي] حاسبة - ${selectedServiceLabel}` : `🔥 [زبون جاد 15 ألف] حاسبة - ${selectedServiceLabel}`,
+        category: extraAnswer.includes('للمستقبل فقط') ? `🔍 [استفسار مستقبلي] حاسبة - ${selectedServiceLabel}` : `🔥 [زبون جاد - مقاولات] حاسبة - ${selectedServiceLabel}`,
         summary: `المنطقة: ${district} | القياس: ${quantity} ${breakdown.unitLabel} | التقدير: $${breakdown.minUsd.toLocaleString()} - $${breakdown.maxUsd.toLocaleString()}`,
         extra: combinedNotes.slice(0, 350),
         phone: normalizedPhone,

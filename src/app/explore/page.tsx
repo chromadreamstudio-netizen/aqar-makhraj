@@ -30,6 +30,21 @@ function buildSnaggingHref(item: MarketListing): string {
   return `/services/snagging?${params.toString()}#booking-form`;
 }
 
+function isLandListing(item: MarketListing): boolean {
+  const hay = `${item.title || ''} ${item.property_category || ''}`;
+  return /أرض|ارض|قطعة|قطعه|عرصة|عرصه|اراضي|أراضي/.test(hay);
+}
+
+function buildServicesHref(item: MarketListing): string {
+  const params = new URLSearchParams();
+  params.set('service', isLandListing(item) ? 'building' : 'finishing');
+  if (item.district) params.set('district', item.district);
+  if (item.area_sqm && Number(item.area_sqm) > 0) params.set('area', String(item.area_sqm));
+  if (item.title) params.set('title', item.title);
+  params.set('source', 'explore_map');
+  return `/services?${params.toString()}`;
+}
+
 const BasraLeafletMap = dynamic(() => import('../../components/BasraLeafletMap'), {
   ssr: false,
   loading: () => (
@@ -157,12 +172,15 @@ export default function ExploreMapPage() {
             ))}
           </div>
 
-          <Link
-            href="/add?vip=1"
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-3.5 py-2 rounded-xl hover:bg-amber-200 transition-colors whitespace-nowrap shrink-0"
+          <a
+            href={"https://wa.me/" + ADMIN_WHATSAPP + "?text=" + encodeURIComponent('السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن مكتب عقار أو مطور ونرغب بحجز منطقتنا كمكتب معتمد على خريطة البصرة واستلام طلبات المشترين الجادين.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackMetaEvent('Lead', { source: 'explore_b2b_office_cta' })}
+            className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-extrabold bg-amber-100 text-amber-950 border border-amber-300 px-3 py-2 rounded-xl hover:bg-amber-200 transition-colors whitespace-nowrap shrink-0"
           >
-            ★ ثبّت عقارك VIP بـ 20 ألف (سوبر كي)
-          </Link>
+            🏢 لمكاتب العقار: احجز منطقتك
+          </a>
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
@@ -360,54 +378,43 @@ export default function ExploreMapPage() {
                 )}
 
                 <a
-                  href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                    `السلام عليكم فريق عقار مَخْرَج، مهتم بهذا العرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]. بعده متوفر؟ أريد أرتّب معاينة.`
-                  )}`}
+                  href={"https://wa.me/" + ADMIN_WHATSAPP + "?text=" + encodeURIComponent(`السلام عليكم فريق عقار مَخْرَج، مهتم بهذا العرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]. هل لا يزال متوفراً؟ وإذا انباع أو تأجر أرجو إرسال بدائل مشابهة في ${selectedProp.district} بنفس الميزانية.`)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={()=>trackMetaEvent('Lead',{content_name:selectedProp.title,district:selectedProp.district,source:'explore_map'})}
+                  onClick={() => trackMetaEvent('Lead', { content_name: selectedProp.title, district: selectedProp.district, source: 'explore_map' })}
                   className="block w-full bg-slate-900 hover:bg-emerald-600 text-white text-center font-extrabold py-3 rounded-xl text-xs sm:text-sm transition-colors"
                 >
-                  💬 تواصل واتساب للمعاينة والتفاصيل
+                  💬 استفسر واتساب (أو اطلب بدائل بـ {selectedProp.district})
                 </a>
-
-                <Link
-                  href={buildSnaggingHref(selectedProp)}
-                  className="block w-full text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border-2 border-amber-300 font-black py-2.5 px-3 rounded-xl text-xs transition-colors leading-relaxed"
-                >
-                  {selectedProp.listing_type === 'rent'
-                    ? '📐 قبل الاستلام أو شراء عقار: اطلب فحصاً هندسياً للكهرباء والصحيات والمجاري ←'
-                    : '📐 ناوي تشتري هذا العقار؟ اطلب فحص هندسي مستقل قبل ما تنطي العربون ←'}
-                </Link>
 
                 {selectedProp.listing_type !== 'rent' && (
                   <Link
-                    href="/verify"
-                    className="block w-full text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2 px-3 rounded-xl text-xs transition-colors"
+                    href={buildServicesHref(selectedProp)}
+                    onClick={() => trackMetaEvent('InitiateCheckout', { content_name: selectedProp.title, district: selectedProp.district, source: 'explore_to_services' })}
+                    className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-300 font-black py-2.5 px-3 rounded-xl text-xs transition-colors leading-relaxed"
                   >
-                    🛡️ افحص الطابو والسند قبل ما تنطي العربون ←
+                    {isLandListing(selectedProp)
+                      ? `🏗️ احسب تكلفة بناء هذه الأرض في ${selectedProp.district} (مقايسة مجانية) ←`
+                      : `🛠️ احسب تكلفة ترميم أو تشطيب هذا العقار في ${selectedProp.district} ←`}
                   </Link>
                 )}
 
+                {selectedProp.listing_type !== 'rent' ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link href={buildSnaggingHref(selectedProp)} className="block text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors">📐 فحص هندسي قبل العربون</Link>
+                    <Link href="/verify" className="block text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors">🛡️ فحص الطابو والسند</Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link href={buildSnaggingHref(selectedProp)} className="block text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors">📐 فحص قبل الاستلام</Link>
+                    <Link href={buildServicesHref(selectedProp)} className="block text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border border-emerald-300 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors">🛠️ حاسبة ترميم وصيانة</Link>
+                  </div>
+                )}
+
                 {showUpgradeTrap && (
-                  <div className="bg-amber-50 border border-amber-200 p-3 rounded-2xl">
-                    <div className="flex items-start gap-2">
-                      <span className="text-lg">💡</span>
-                      <div>
-                        <h4 className="text-xs font-black text-amber-900 mb-1">
-                          تنبيه ذكي لأصحاب الشقق بالبصرة:
-                        </h4>
-                        <p className="text-[11px] text-slate-700 font-semibold leading-relaxed mb-2">
-                          الشقق المجددة في {selectedProp.district} تتأجر لمهندسي الشركات النفطية بضعف السعر! احسب تكلفة الترميم واستلم عروض تنافسية مجاناً.
-                        </p>
-                        <Link
-                          href="/services"
-                          className="block text-center bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black py-2 rounded-lg transition-colors"
-                        >
-                          احسب تكلفة الترميم الآن 🛠️
-                        </Link>
-                      </div>
-                    </div>
+                  <div className="bg-amber-50 border border-amber-200 p-2.5 rounded-2xl flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-amber-950 font-bold leading-snug">💡 تملك عقاراً في {selectedProp.district}؟ الترميم يضاعف قيمته وسعره.</p>
+                    <Link href={buildServicesHref(selectedProp)} className="shrink-0 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-black px-2.5 py-1.5 rounded-lg">احسب التكلفة</Link>
                   </div>
                 )}
               </div>
