@@ -677,7 +677,7 @@ export default function ServicesPage() {
               <span className="text-emerald-400">قبل ما تحچي ويه أي مقاول!</span>
             </h1>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-              أدخل تفاصيل مشروعك واحصل فوراً على <strong className="text-white">مقايسة مفصّلة</strong> (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع <strong className="text-white">تشخيص هندسي ذكي</strong> يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، يرتّب لك فريقنا <strong className="text-emerald-300">عروض تنافسية (حتى 3 عروض)</strong> مجاناً وبـ 0% عمولة عليك.
+              أدخل تفاصيل مشروعك واحصل فوراً على <strong className="text-white">مقايسة مفصّلة</strong> (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع <strong className="text-white">تشخيص هندسي ذكي</strong> يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، يرتّب لك فريقنا <strong className="text-emerald-300">كشفاً ميدانياً وعرض سعر رسمي ومكتوب</strong> بإشراف المنصة وبـ 0% عمولة عليك.
             </p>
 
             <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2.5">
