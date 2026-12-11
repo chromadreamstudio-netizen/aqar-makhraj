@@ -628,7 +628,7 @@ export default function ServicesPage() {
           {/* العمود الأيمن: الوعد والقيمة الحقيقية للعميل */}
           <div className="lg:col-span-5 space-y-4 sm:space-y-5">
             <span className="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-extrabold px-3.5 py-1.5 rounded-full text-xs">
-              🤖 حاسبة البصرة الهندسية + مستشار ذكاء اصطناعي — مجاناً 100%
+              تجهيز بطاقة مشروعك وطلب تسعير رسمي بالبصرة - مجاناً 100%
             </span>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black leading-tight">
               اعرف المقايسة العادلة لمنطقتك بالبصرة..{' '}
