@@ -540,7 +540,7 @@ export default function ServicesPage() {
     if (!breakdown) return `https://wa.me/${cleanAdminWa}`;
     const lines = [
       'السلام عليكم أستاذ حسين (فريق عقار مَخْرَج بالبصرة) 👋',
-      'استخدمت الحاسبة الهندسية الذكية بالموقع وأريد 3 عروض أسعار واضحة ومجانية لهذا المشروع:',
+      'استخدمت الحاسبة الهندسية بالموقع وأريد عرض سعر رسمي وترتيب كشف ميداني لهذا المشروع:',
       '━━━━━━━━━━━━━━━',
       `🛠️ الخدمة: ${selectedServiceLabel}`,
       `📍 المنطقة: ${district}`,
@@ -643,7 +643,7 @@ export default function ServicesPage() {
   };
 
   const waQuickVoiceUrl = `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(
-    `السلام عليكم فريق عقار مَخْرَج، أريد 3 عروض أسعار لمشروع (${selectedServiceLabel}) في البصرة - ${district}، راح أدزلكم التفاصيل ببصمة صوتية:`
+    `السلام عليكم فريق عقار مَخْرَج، أريد عرض سعر رسمي وترتيب كشف ميداني لمشروع (${selectedServiceLabel}) في البصرة - ${district}، راح أدزلكم التفاصيل ببصمة صوتية:`
   )}`;
 
   const qtyMeta = (() => {
@@ -693,7 +693,7 @@ export default function ServicesPage() {
                 </div>
                 <div className="flex items-start gap-2.5">
                   <span className="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-md text-xs">3</span>
-                  <span>بطاقة مشروع جاهزة للتحويل إلى واتساب حسين لجمع 3 عروض مكتوبة من شركات معتمدة.</span>
+                  <span>بطاقة مشروع جاهزة للتحويل إلى واتساب حسين لترتيب الكشف الميداني وإصدار عرض سعر رسمي.</span>
                 </div>
               </div>
             </div>
@@ -993,7 +993,7 @@ export default function ServicesPage() {
                     onClick={() => trackMetaEvent('Contact', { source: 'services_voice_wa' })}
                     className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs sm:text-sm py-3.5 rounded-xl transition-all"
                   >
-                    🎙️ مستعجل؟ دزّ بصمة صوتية مباشرة بالواتساب واحصل على 3 عروض
+                    🎙️ مستعجل؟ دزّ بصمة صوتية مباشرة بالواتساب لترتيب الكشف وعرض السعر
                   </a>
                 </form>
               ) : breakdown ? (
@@ -1106,7 +1106,7 @@ export default function ServicesPage() {
                       </div>
                     ) : (
                       <p className="text-xs text-slate-300 leading-relaxed">
-                        📍 {breakdown.districtProfile.engineeringNote}. اطلب دائماً مقارنة 3 عروض مكتوبة بنفس نوعية المواد قبل دفع أي مبلغ.
+                        📍 {breakdown.districtProfile.engineeringNote}. احرص دائماً على استلام جدول كميات وعرض سعر مكتوب بنفس نوعية المواد قبل دفع أي مبلغ.
                       </p>
                     )}
                   </div>
@@ -1148,7 +1148,7 @@ export default function ServicesPage() {
 
                       <div className="space-y-1">
                         <h4 className="font-black text-sm sm:text-base text-slate-900">
-                          الخطوة الأخيرة: استلم عروض أسعار تنافسية لهذه المقايسة (مجاناً)
+                          الخطوة الأخيرة: اطلب عرض سعر رسمي ومكتوب لهذه المقايسة
                         </h4>
                         <p className="text-xs text-emerald-800 font-bold">
                           💬 {aiAdvice?.qualifyingQuestion || 'متى تنوي البدء بالمشروع، وهل لديك صور أو تفاصيل إضافية؟'}
@@ -1182,7 +1182,7 @@ export default function ServicesPage() {
                       >
                         {isSubmitting
                           ? 'جاري حفظ المقايسة...'
-                          : 'احفظ المقايسة واطلب عروض الأسعار مجاناً الآن 👷‍♂️'}
+                          : 'احفظ المقايسة واطلب عرض السعر الرسمي الآن 👷‍♂️'}
                       </button>
 
                       <div className="relative flex items-center py-0.5">
@@ -1243,7 +1243,7 @@ export default function ServicesPage() {
         {/* تنويه قانوني + رابط مهني منفصل ومنخفض البروز لبوابة الشركات (B2B) */}
         <div className="mt-8 border-t border-slate-800/80 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
           <p className="max-w-2xl leading-relaxed">
-            تنويه مهني: المقايسة المعروضة استرشادية حسب متوسطات سوق البصرة وتخضع للكشف الميداني وجدول الكميات. دور «عقار مَخْرَج» هو تنظيم المقارنة والتحقق المبدئي، ويكون التعاقد والضمان التنفيذي مباشراً مع الجهة المنفذة ما لم يُطلب إشراف هندسي مستقل.
+            تنويه مهني: المقايسة المعروضة استرشادية حسب متوسطات سوق البصرة وتخضع للكشف الميداني وجدول الكميات. دور «عقار مَخْرَج» هو تنظيم التسعير وربط العميل بمقاولين معتمدين، ويكون التعاقد والضمان التنفيذي مباشراً مع الجهة المنفذة ما لم يُطلب إشراف هندسي مستقل.
           </p>
           <Link className="shrink-0 text-slate-300 hover:text-emerald-400 font-bold underline underline-offset-4 transition" href="/b2b">
             هل تمثل شركة مقاولات أو مكتب هندسي؟ قدّم للاعتماد عبر بوابة الشركاء ←

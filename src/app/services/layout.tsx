@@ -1,25 +1,17 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'شركات الإنهاءات والترميم والطاقة الشمسية في البصرة (عروض تنافسية مجاناً)',
-  description:
-    'قارن 3 عروض أسعار مجاناً من شركات وخلفات موثقين في البصرة للترميم والإنهاءات، الطاقة الشمسية، السبالت، العزل الحراري، والمطابخ بـ 0% عمولة على صاحب البيت.',
-  alternates: {
-    canonical: '/services',
-  },
+  title: 'حاسبة تكلفة البناء والترميم بالبصرة - عرض سعر رسمي ومعتمد',
+  description: 'احسب تكلفة البناء أو الترميم أو الطاقة الشمسية والسبالت في البصرة خلال ثوانٍ، واطلب كشفاً ميدانياً وعرض سعر رسمي ومكتوب بإشراف إدارة عقار مَخْرَج.',
+  alternates: { canonical: '/services' },
   openGraph: {
-    title: '3 عروض ترميم وطاقة شمسية مجاناً في البصرة | عقار مخرج',
-    description:
-      'لا تقبل أول سعر من المقاول؛ احصل على 3 عروض من شركات وخلفات موثقين بالبصرة مجاناً.',
+    title: 'حاسبة تكلفة البناء والترميم بالبصرة | عقار مخرج',
+    description: 'اعرف المقايسة العادلة لشغلك بالبصرة خلال ثوانٍ واطلب كشفاً ميدانياً وعرض سعر رسمي ومكتوب من إدارة عقار مَخْرَج.',
     url: '/services',
     images: ['/images/seller-iraq.jpg'],
   },
 };
 
-export default function ServicesLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function ServicesLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }

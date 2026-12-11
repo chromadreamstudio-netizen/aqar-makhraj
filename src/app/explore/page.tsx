@@ -394,7 +394,7 @@ export default function ExploreMapPage() {
                     className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-300 font-black py-2.5 px-3 rounded-xl text-xs transition-colors leading-relaxed"
                   >
                     {isLandListing(selectedProp)
-                      ? `🏗️ احسب تكلفة بناء هذه الأرض في ${selectedProp.district} (مقايسة مجانية) ←`
+                      ? `🏗️ احسب تكلفة بناء هذه الأرض في ${selectedProp.district} ←`
                       : `🛠️ احسب تكلفة ترميم أو تشطيب هذا العقار في ${selectedProp.district} ←`}
                   </Link>
                 )}
