@@ -489,48 +489,7 @@ export default function ServicesPage() {
       calculatorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
 
-    // استدعاء وكيل Gemini الهندسي في الخلفية فوراً
-    const svcLabel =
-      SERVICE_TYPES.find((s) => s.id === serviceType)?.label || serviceType;
-
-    try {
-      const res = await fetch('/api/estimate-ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          serviceType,
-          serviceLabel: svcLabel,
-          district,
-          zoneKey: districtProfile.zoneKey,
-          districtNote: districtProfile.engineeringNote,
-          quantity: qty,
-          unitLabel,
-          scopeLabel,
-          finishLabel,
-          includeSolar: serviceType === 'solar' ? true : includeSolar,
-          estimatedMinUsd: finalMin,
-          estimatedMaxUsd: finalMax,
-          durationDays,
-          userNotes: projectDetails.trim(),
-        }),
-      });
-
-      if (res.ok) {
-        const data = (await res.json()) as {
-          ok?: boolean;
-          source?: 'gemini' | 'local_engine';
-          advice?: AiAdvice;
-        };
-        if (data.ok && data.advice) {
-          setAiAdvice(data.advice);
-          setAiSource(data.source || 'local_engine');
-        }
-      }
-    } catch {
-      // في حال انقطاع الشبكة، تبقى المقايسة الهندسية كاملة ويعمل التحويل للواتساب بسلاسة
-    } finally {
-      setAiLoading(false);
-    }
+    setAiLoading(false);
   };
 
   const selectedServiceLabel =
@@ -546,7 +505,6 @@ export default function ServicesPage() {
       `- الخدمة: ${selectedServiceLabel}`,
       `- المنطقة: ${district}`,
       `- القياس والتفصيل: ${quantity} ${breakdown.unitLabel} - ${breakdown.scopeLabel}`,
-      `- المقايسة التقديرية: $${breakdown.minUsd.toLocaleString('en-US')} إلى $${breakdown.maxUsd.toLocaleString('en-US')} (تقريباً ${formatIqdFromUsd(breakdown.minUsd)} - ${formatIqdFromUsd(breakdown.maxUsd)} د.ع)`,
       `- المدة المتوقعة: ${breakdown.durationDays}`,
     ];
     if (projectDetails.trim()) {
@@ -983,7 +941,7 @@ export default function ServicesPage() {
                     type="submit"
                     className="w-full bg-slate-900 hover:bg-emerald-600 active:scale-[0.99] text-white font-extrabold text-base py-4 rounded-xl transition-all shadow-lg min-h-[54px]"
                   >
-                    احسب المقايسة وحلّل مشروعي بالذكاء الاصطناعي 🤖📊
+                    جهّز بطاقة مشروعي لطلب التسعير الرسمي 📋
                   </button>
 
                   <a
@@ -1020,95 +978,37 @@ export default function ServicesPage() {
                     </button>
                   </div>
 
-                  {/* 1. بطاقة السعر الإجمالي + معامل المنطقة */}
-                  <div className="bg-slate-900 text-white p-5 rounded-2xl border-b-4 border-emerald-500 shadow-lg text-center space-y-1.5">
+                  {/* بطاقة المشروع الجاهزة للتسعير الرسمي بدون أسعار متضاربة */}
+                  <div className="bg-slate-900 text-white p-5 rounded-2xl border-b-4 border-emerald-500 shadow-lg text-center space-y-2">
                     <div className="inline-block text-[11px] font-bold bg-emerald-500/20 text-emerald-300 px-3 py-0.5 rounded-full">
-                      📍 {breakdown.districtProfile.badge}
+                      {breakdown.districtProfile.badge}
                     </div>
-                    <h3 className="text-xs sm:text-sm text-slate-300 font-bold">
-                      المقايسة التقديرية العادلة لـ ({breakdown.scopeLabel}):
+                    <h3 className="text-lg sm:text-2xl font-black text-emerald-400">
+                      بطاقة مشروعك جاهزة للتسعير الرسمي
                     </h3>
-                    <div className="text-2xl sm:text-4xl font-black text-emerald-400" dir="ltr">
-                      ${breakdown.minUsd.toLocaleString('en-US')} - ${breakdown.maxUsd.toLocaleString('en-US')}
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-200 font-bold">
-                      تقريباً {formatIqdFromUsd(breakdown.minUsd)} إلى {formatIqdFromUsd(breakdown.maxUsd)} دينار عراقي
+                    <p className="text-xs sm:text-sm text-slate-300 font-medium leading-relaxed">
+                      يصدر السعر الرسمي النهائي والمكتوب من مقاولنا المعتمد في البصرة بعد مراجعة التفاصيل والكشف الميداني لضمان دقة التسعير 100%.
                     </p>
                   </div>
 
-                  {/* 2. تفصيل المقايسة الهندسية (4 بطاقات واضحة) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
-                      <div className="text-[11px] font-bold text-slate-500">المواد (الكرستة)</div>
-                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
-                        ${breakdown.materialsMin.toLocaleString()} - ${breakdown.materialsMax.toLocaleString()}
-                      </div>
+                      <div className="text-[11px] font-bold text-slate-500">نطاق العمل</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1">{breakdown.scopeLabel}</div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
-                      <div className="text-[11px] font-bold text-slate-500">أجور العمل</div>
-                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
-                        ${breakdown.laborMin.toLocaleString()} - ${breakdown.laborMax.toLocaleString()}
-                      </div>
-                    </div>
-                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
-                      <div className="text-[11px] font-bold text-slate-500">النقل والهدر</div>
-                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1" dir="ltr">
-                        ${breakdown.contingencyMin.toLocaleString()} - ${breakdown.contingencyMax.toLocaleString()}
-                      </div>
+                      <div className="text-[11px] font-bold text-slate-500">المساحة / الكمية</div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 mt-1">{quantity} {breakdown.unitLabel}</div>
                     </div>
                     <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
-                      <div className="text-[11px] font-bold text-emerald-700">المدة المتوقعة</div>
-                      <div className="text-xs sm:text-sm font-black text-emerald-950 mt-1">
-                        {breakdown.durationDays}
-                      </div>
+                      <div className="text-[11px] font-bold text-emerald-700">المدة التنفيذية المتوقعة</div>
+                      <div className="text-xs sm:text-sm font-black text-emerald-950 mt-1">{breakdown.durationDays}</div>
                     </div>
                   </div>
 
-                  {/* 3. بطاقة المستشار الهندسي الذكي (Gemini AI) */}
-                  <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 border border-emerald-500/40 space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">🤖</span>
-                        <h4 className="font-black text-sm sm:text-base text-emerald-300">
-                          تشخيص المستشار الهندسي الذكي لمنطقة {district}
-                        </h4>
-                      </div>
-                      {aiSource === 'gemini' && (
-                        <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
-                          تحليل فوري AI
-                        </span>
-                      )}
-                    </div>
-
-                    {aiLoading ? (
-                      <div className="space-y-2 py-2 animate-pulse">
-                        <div className="text-xs text-emerald-300 font-bold">
-                          جاري تحليل طبيعة منطقتك والمقايسة وكشف فخاخ التنفيذ...
-                        </div>
-                        <div className="h-3 bg-slate-700 rounded w-11/12" />
-                        <div className="h-3 bg-slate-700 rounded w-9/12" />
-                        <div className="h-3 bg-slate-700 rounded w-10/12" />
-                      </div>
-                    ) : aiAdvice ? (
-                      <div className="space-y-2.5 text-xs sm:text-sm leading-relaxed">
-                        <div className="bg-slate-950/60 border border-slate-700/80 rounded-xl p-3">
-                          <span className="font-black text-emerald-400">📍 تشخيص منطقتك: </span>
-                          <span className="text-slate-200">{aiAdvice.areaInsight}</span>
-                        </div>
-                        <div className="bg-amber-500/10 border border-amber-400/30 rounded-xl p-3">
-                          <span className="font-black text-amber-300">⚠️ احذر فخ المقاولين: </span>
-                          <span className="text-amber-100">{aiAdvice.contractorTrap}</span>
-                        </div>
-                        <div className="bg-emerald-500/10 border border-emerald-400/30 rounded-xl p-3">
-                          <span className="font-black text-emerald-300">💡 نصيحة التوفير: </span>
-                          <span className="text-emerald-100">{aiAdvice.smartTip}</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-300 leading-relaxed">
-                        📍 {breakdown.districtProfile.engineeringNote}. احرص دائماً على استلام جدول كميات وعرض سعر مكتوب بنفس نوعية المواد قبل دفع أي مبلغ.
-                      </p>
-                    )}
+                  <div className="bg-slate-800 text-white rounded-2xl p-4 border border-emerald-500/30 text-xs sm:text-sm leading-relaxed">
+                    <span className="font-black text-emerald-400">ملاحظة هندسية لمنطقة {district}: </span>
+                    <span className="text-slate-200">{breakdown.districtProfile.engineeringNote}. يُثبّت السعر والمواصفات وجدول الكميات كتابياً قبل دفع أي مبلغ.</span>
                   </div>
 
                   {/* 4. التحويل المؤهل لحسين بدون احتكاك مكرر */}
