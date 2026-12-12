@@ -65,13 +65,44 @@ const TYPE_LABELS: Record<string, string> = {
 const NON_BASRA_RE=new RegExp('أربيل|اربيل|كوردستان|كردستان|بغداد|السليمانية|الموصل|النجف|كربلاء');
 function toComparableIqd(item:Pick<MarketListing,'price'|'currency'>){const n=Number(item.price||0);if(item.currency==='USD')return n*1500;return n<10000?n*1000000:n;}
 function trackMetaEvent(eventName:string,params?:Record<string,string|number>){if(typeof window==='undefined')return;const fbq=(window as unknown as {fbq?:(...a:unknown[])=>void}).fbq;if(typeof fbq==='function')fbq('track',eventName,params||{});}
+interface VerifiedPartner {
+  id: string;
+  company_name: string;
+  specialty: string | null;
+  district: string | null;
+  phone_number: string;
+  is_verified: boolean;
+  partner_tier?: string | null;
+  subscription_expires_at?: string | null;
+  badge_label?: string | null;
+}
+const ADMIN_TAIL = ADMIN_WHATSAPP.replace(/\D/g, '').slice(-10);
+const COMPOUND_RE = /مجمع|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|نخيل البصرة/;
+function isCompoundListing(item: Pick<MarketListing, 'title' | 'district' | 'listing_type'>) {
+  return item.listing_type === 'exit' || COMPOUND_RE.test(item.title + ' ' + item.district);
+}
+function normTail(p?: string | null) { return String(p || '').replace(/\D/g, '').slice(-10); }
+function toWaIntl(p?: string | null) {
+  const d = String(p || '').replace(/\D/g, '');
+  if (!d) return ADMIN_WHATSAPP;
+  if (d.startsWith('964')) return d;
+  if (d.startsWith('0')) return '964' + d.slice(1);
+  return d.length === 10 ? '964' + d : d;
+}
+function logMapClick(payload: { listing_id?: string | null; district: string; listing_type: string; click_type: string; partner_id?: string | null }) {
+  try {
+    void supabase.from('map_lead_clicks').insert([{ listing_id: payload.listing_id || null, district: payload.district || 'البصرة', listing_type: payload.listing_type || 'all', click_type: payload.click_type, partner_id: payload.partner_id || null }]);
+  } catch { /* ignore */ }
+}
+
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
 
 export default function ExploreMapPage() {
   const [listings, setListings] = useState<MarketListing[]>([]);
+  const [partners, setPartners] = useState<VerifiedPartner[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterType, setFilterType] = useState<'all' | 'rent' | 'sale' | 'exit'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'sale' | 'compound' | 'rent' | 'exit'>('all');
   const [districtFilter, setDistrictFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default'|'price_asc'|'price_desc'>('default');
@@ -94,7 +125,23 @@ export default function ExploreMapPage() {
       const raw=(data as MarketListing[])||[];
       const basraOnly=raw.filter((x)=>!NON_BASRA_RE.test([x.title,x.district,x.city].join(' ')));
       setListings(basraOnly);
-      if(typeof window!=='undefined'){const lid=new URLSearchParams(window.location.search).get('listing');if(lid){const found=basraOnly.find((x)=>x.id===lid);if(found)setSelectedProp(found);}}
+      const { data: pData } = await supabase.from('verified_partners').select('id,company_name,specialty,district,phone_number,is_verified,partner_tier,subscription_expires_at,badge_label').eq('is_verified', true);
+      const nowMs = Date.now();
+      const activePartners = ((pData as VerifiedPartner[]) || []).filter((p) => {
+        const tierOk = ['office', 'developer', 'vip_office'].includes(String(p.partner_tier || '')) || /عقار|مكتب|مطور|مجمع|استثمار/.test(String(p.specialty || ''));
+        const expOk = !p.subscription_expires_at || new Date(p.subscription_expires_at).getTime() > nowMs;
+        return tierOk && expOk;
+      });
+      setPartners(activePartners);
+      if (typeof window !== 'undefined') {
+        const sp = new URLSearchParams(window.location.search);
+        const t = sp.get('type');
+        if (t === 'sale' || t === 'compound' || t === 'rent' || t === 'exit') setFilterType(t);
+        const dist = sp.get('district');
+        if (dist) setDistrictFilter(dist);
+        const lid = sp.get('listing');
+        if (lid) { const found = basraOnly.find((x) => x.id === lid); if (found) setSelectedProp(found); }
+      }
       setLoading(false);
     };
     fetchListings();
@@ -111,7 +158,7 @@ export default function ExploreMapPage() {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return listings.filter((item) => {
-      if (filterType !== 'all' && item.listing_type !== filterType) return false;
+      if (filterType === 'compound') { if (!isCompoundListing(item)) return false; } else if (filterType !== 'all' && item.listing_type !== filterType) return false;
       if (districtFilter !== 'all' && item.district !== districtFilter) return false;
       if (q) {
         const hay = `${item.title} ${item.district} ${item.description || ''}`.toLowerCase();
@@ -121,10 +168,21 @@ export default function ExploreMapPage() {
     });
   }, [listings, filterType, districtFilter, searchQuery]);
 
-  const sortedFiltered = useMemo(()=>{
-    if(sortBy==='default')return filtered;
-    return [...filtered].sort((a,b)=>sortBy==='price_asc'?toComparableIqd(a)-toComparableIqd(b):toComparableIqd(b)-toComparableIqd(a));
-  },[filtered,sortBy]);
+  const verifiedPhones = useMemo(() => partners.map((p) => normTail(p.phone_number)).filter(Boolean), [partners]);
+  const activeDistrictPartner = useMemo(() => {
+    if (districtFilter === 'all') return partners[0] || null;
+    return partners.find((p) => (p.district || '').includes(districtFilter) || districtFilter.includes(p.district || '')) || null;
+  }, [partners, districtFilter]);
+  const findPartnerForListing = useCallback((item: MarketListing) => {
+    const t = normTail(item.owner_phone);
+    if (!t || t === ADMIN_TAIL) return null;
+    return partners.find((p) => normTail(p.phone_number) === t) || null;
+  }, [partners]);
+  const sortedFiltered = useMemo(() => {
+    if (sortBy !== 'default') return [...filtered].sort((a, b) => sortBy === 'price_asc' ? toComparableIqd(a) - toComparableIqd(b) : toComparableIqd(b) - toComparableIqd(a));
+    const rank = (x: MarketListing) => (x.is_vip ? 1000 : 0) + (verifiedPhones.includes(normTail(x.owner_phone)) ? 500 : 0) + (isCompoundListing(x) ? 200 : 0) + (x.listing_type !== 'rent' ? 100 : 0);
+    return [...filtered].sort((a, b) => rank(b) - rank(a) || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [filtered, sortBy, verifiedPhones]);
 
   const handleSelectProperty = useCallback((prop: MarketListing) => {
     if (trapTimerRef.current) clearTimeout(trapTimerRef.current);

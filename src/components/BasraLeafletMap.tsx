@@ -31,7 +31,10 @@ interface Props {
   listings: MarketListing[];
   selectedId: string | null;
   onSelect: (item: MarketListing) => void;
+  verifiedPhones?: string[];
 }
+
+const COMPOUND_PIN_RE = /مجمع|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|نخيل البصرة/;
 
 const BASRA_CENTER: [number, number] = [30.5085, 47.81];
 
@@ -75,7 +78,7 @@ function spreadOverlappingCoords(items: MarketListing[]) {
   });
 }
 
-export default function BasraLeafletMap({ listings, selectedId, onSelect }: Props) {
+export default function BasraLeafletMap({ listings, selectedId, onSelect, verifiedPhones = [] }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -143,15 +146,20 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect }: Prop
       const isSelected = item.id === selectedId;
       const shortPrice = formatPinPrice(item);
 
+      const isCompound = item.listing_type === 'exit' || COMPOUND_PIN_RE.test(item.title + ' ' + item.district);
+      const phoneTail = (item.owner_phone || '').replace(/\D/g, '').slice(-10);
+      const isVerified = Boolean(item.is_vip || (phoneTail && verifiedPhones.includes(phoneTail)));
       const bg = isSelected
         ? '#0f172a'
         : item.is_vip
         ? '#d97706'
+        : isCompound
+        ? '#7c3aed'
         : item.listing_type === 'sale'
         ? '#0284c7'
         : '#059669';
-      const border = isSelected ? '#10b981' : item.is_vip ? '#fef3c7' : '#ffffff';
-      const badge = item.is_vip ? '★ ' : '';
+      const border = isSelected ? '#10b981' : item.is_vip ? '#fef3c7' : isVerified ? '#a7f3d0' : '#ffffff';
+      const badge = item.is_vip ? '★ ' : isVerified ? '✓ ' : isCompound ? '🏗️ ' : '';
 
       const icon = L.divIcon({
         className: 'custom-price-pin',
@@ -162,13 +170,13 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect }: Prop
 
       const marker = L.marker([lat, lng], {
         icon,
-        zIndexOffset: isSelected ? 1000 : item.is_vip ? 500 : 100,
+        zIndexOffset: isSelected ? 1000 : item.is_vip ? 650 : isVerified ? 500 : isCompound ? 300 : 100,
       });
 
       marker.on('click', () => onSelectRef.current(item));
       marker.addTo(layer);
     });
-  }, [dispersed, selectedId]);
+  }, [dispersed, selectedId, verifiedPhones]);
 
   // تحريك الكاميرا بهدوء وبدون أنيميشن ثقيل على الموبايل لمنع انهيار iOS Safari
   useEffect(() => {
