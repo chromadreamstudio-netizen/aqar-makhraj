@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
+import HomeHeroWithMap from '@/components/HomeHeroWithMap';
 import { supabase } from '@/lib/supabase';
 import { ADMIN_WHATSAPP } from '@/lib/basraData';
 
@@ -305,87 +306,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 overflow-x-hidden" dir="rtl">
       <Navbar />
 
-      {/* 1) HERO SECTION */}
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <img
-          src="/images/hero-iraq.jpg"
-          alt="خريطة ومجمعات عقارات البصرة والعراق — عقار مخرج"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-75 brightness-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-l from-slate-950/95 via-slate-950/80 to-slate-950/40" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
-          <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 px-3 py-1.5 rounded-full text-[11px] sm:text-sm font-extrabold mb-4">
-              <span>🛡️ المرجع الجريء للحقيقة والأمان العقاري — ننطلق من البصرة إلى العراق</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight mb-4">
-              لا تنغش <span className="text-amber-400">بسعر</span>.. ولا{' '}
-              <span className="text-emerald-400">بسند</span>.. ولا{' '}
-              <span className="text-amber-400">بمقاول</span>!
-            </h1>
-
-            <p className="text-slate-200 text-sm sm:text-lg lg:text-xl leading-relaxed mb-6 max-w-2xl">
-              أول منصة بالبصرة تخلّي مصلحتك قبل الدلال والمقاول:{' '}
-              <strong className="text-white">حاسبة تكلفة فورية للبناء والترميم والطاقة</strong>،
-              مقارنة <strong className="text-white">عروض شركات ومقاولين مجاناً</strong>، خريطة حية بأسعار معلنة،
-              وحماية هندسية وقانونية قبل العربون.
-            </p>
-
-            {/* MOBILE-OPTIMIZED CTA GRID */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 max-w-2xl">
-              <a
-                href="#calculator"
-                className="w-full text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-5 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base shadow-lg shadow-amber-400/25 transition"
-              >
-                🧮 احسب التكلفة مجاناً الآن (خلال 10 ثوانٍ)
-              </a>
-              <Link
-                href="/explore"
-                className="w-full text-center bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black px-5 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition"
-              >
-                🗺️ خريطة البصرة (إيجار • بيع • أراضي)
-              </Link>
-              <Link
-                href="/services/snagging"
-                className="w-full text-center bg-white hover:bg-slate-100 text-slate-950 font-black px-5 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base shadow-lg transition"
-              >
-                📐 الفحص الهندسي قبل الشراء
-              </Link>
-              <a
-                href={waVoiceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackMetaEvent('Contact', { source: 'hero_whatsapp' })}
-                className="w-full text-center bg-white/10 hover:bg-white/20 border border-white/25 text-white font-extrabold px-5 py-3.5 sm:py-4 rounded-2xl text-sm sm:text-base backdrop-blur-sm transition"
-              >
-                🎙️ دزّ بصمة صوتية بالواتساب
-              </a>
-            </div>
-          </div>
-
-          {/* 4 TRUST METRICS */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mt-8 sm:mt-12">
-            {[
-              { k: 'حاسبة فورية', v: 'نطاق سعري واقعي لأسعار البصرة 2026' },
-              { k: 'عروض تنافسية مجاناً', v: 'شركات بناء وترميم وطاقة موثّقة' },
-              { k: 'بدون عالخاص', v: 'أسعار عقارات حقيقية معلنة عالخريطة' },
-              { k: '0% عمولة عليك', v: 'المقارنة مجانية واتفاقك مباشر مع المنفّذ' },
-            ].map((stat) => (
-              <div
-                key={stat.k}
-                className="bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl p-3.5 sm:p-4"
-              >
-                <div className="text-amber-400 font-black text-sm sm:text-lg">{stat.k}</div>
-                <div className="text-slate-300 text-[11px] sm:text-sm mt-1 leading-snug">
-                  {stat.v}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HomeHeroWithMap />
 
       {/* 2) INSTANT BASRA COST CALCULATOR (MATCHES AD PROMISE DIRECTLY) */}
       <section id="calculator" className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-10">
@@ -990,7 +911,7 @@ export default function HomePage() {
               مجاني للمواطن.. وأدوات ربح مضاعفة للمكاتب والشركات والمستثمرين
             </h2>
             <p className="text-emerald-100 mt-3 text-sm sm:text-base">
-              ابدأ مجاناً اليوم، أو فعّل دبوس VIP الذهبي بـ 20 ألف دينار، أو اشترك بباقة PRO وVIP Elite بخصم 25% للاشتراك السنوي.
+              ابدأ مجاناً اليوم، أو فعّل دبوس VIP الذهبي بـ 25 ألف دينار، أو اشترك بباقة PRO وVIP Elite بخصم 25% للاشتراك السنوي.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 shrink-0 w-full lg:w-auto">
