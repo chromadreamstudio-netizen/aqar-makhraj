@@ -135,6 +135,97 @@ function logMapClick(payload: {
 const FALLBACK_IMG =
   'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=800&q=80';
 
+function getListingImages(item: Pick<MarketListing, 'image_url'> & { images?: unknown }): string[] {
+  const raw = (item as { images?: unknown }).images;
+  const list: string[] = [];
+  if (Array.isArray(raw)) {
+    for (const u of raw) {
+      if (typeof u === 'string' && u.trim() && !list.includes(u.trim())) {
+        list.push(u.trim());
+      }
+    }
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const u of parsed) {
+          if (typeof u === 'string' && u.trim() && !list.includes(u.trim())) {
+            list.push(u.trim());
+          }
+        }
+      }
+    } catch {
+      // تجاهل نص غير صالح
+    }
+  }
+  if (item.image_url && item.image_url.trim() && !list.includes(item.image_url.trim())) {
+    list.unshift(item.image_url.trim());
+  }
+  return list.length > 0 ? list : [FALLBACK_IMG];
+}
+
+function PropertyImageSlider({
+  images,
+  title,
+  heightClass,
+  badge,
+}: {
+  images: string[];
+  title: string;
+  heightClass: string;
+  badge?: React.ReactNode;
+}) {
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    setIdx(0);
+  }, [images]);
+
+  const safeIdx = idx < images.length ? idx : 0;
+  const currentSrc = images[safeIdx] || FALLBACK_IMG;
+  const hasMultiple = images.length > 1;
+
+  return (
+    <div className={`relative w-full ${heightClass} bg-slate-200 overflow-hidden select-none`}>
+      <img
+        src={currentSrc}
+        alt={`${title} - ${safeIdx + 1}`}
+        className="w-full h-full object-cover"
+      />
+      {badge}
+      {hasMultiple && (
+        <>
+          <button
+            type="button"
+            aria-label="الصورة السابقة"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((prev) => (prev - 1 + images.length) % images.length);
+            }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 bg-slate-900/75 hover:bg-slate-900 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm font-black shadow z-10"
+          >
+            ›
+          </button>
+          <button
+            type="button"
+            aria-label="الصورة التالية"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((prev) => (prev + 1) % images.length);
+            }}
+            className="absolute left-2 top-1/2 -translate-y-1/2 bg-slate-900/75 hover:bg-slate-900 text-white w-7 h-7 rounded-full flex items-center justify-center text-sm font-black shadow z-10"
+          >
+            ‹
+          </button>
+          <span className="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md z-10">
+            {safeIdx + 1} / {images.length}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ExploreMapPage() {
   const [listings, setListings] = useState<MarketListing[]>([]);
   const [partners, setPartners] = useState<VerifiedPartner[]>([]);
@@ -246,7 +337,6 @@ export default function ExploreMapPage() {
     [partners]
   );
 
-  // دعم مقعدَين معتمدَين لكل حي (المسار 1) مع فصل المجمعات السكنية (المسار 2)
   const districtVerifiedOffices = useMemo(() => {
     const offices = partners.filter((p) => p.partner_tier !== 'developer');
     if (districtFilter === 'all') return offices.slice(0, 2);
@@ -307,6 +397,11 @@ export default function ExploreMapPage() {
     filterType === 'compound'
       ? 'السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن إدارة مبيعات مجمع سكني ونرغب بتثبيت دبوس مشروعنا على خريطة البصرة بنظام التجربة المجانية 7 أيام و0% عمولة بيع.'
       : `السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن مكتب عقار في (${currentDistrictLabel}) ونرغب بحجز مقعد المكتب المعتمد على خريطة البصرة بنظام التجربة المجانية 7 أيام و0% عمولة بيع.`;
+
+  const selectedImages = useMemo(
+    () => (selectedProp ? getListingImages(selectedProp) : [FALLBACK_IMG]),
+    [selectedProp]
+  );
 
   return (
     <main
@@ -574,6 +669,7 @@ export default function ExploreMapPage() {
               const cardPartner = findPartnerForListing(prop);
               const isCompound = isCompoundItem(prop);
               const isDevPartner = cardPartner?.partner_tier === 'developer';
+              const cardImgs = getListingImages(prop);
               return (
                 <div
                   key={prop.id}
@@ -590,11 +686,16 @@ export default function ExploreMapPage() {
                 >
                   <div className="relative w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-slate-200">
                     <img
-                      src={prop.image_url || FALLBACK_IMG}
+                      src={cardImgs[0] || FALLBACK_IMG}
                       alt={prop.title}
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
+                    {cardImgs.length > 1 && (
+                      <span className="absolute bottom-1 left-1 bg-slate-900/80 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded">
+                        {cardImgs.length} صور
+                      </span>
+                    )}
                     {prop.is_vip ? (
                       <span className="absolute top-1 right-1 bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-md">
                         ★ VIP
@@ -671,23 +772,23 @@ export default function ExploreMapPage() {
               <button
                 type="button"
                 onClick={() => setSelectedProp(null)}
-                className="absolute top-2.5 left-2.5 bg-slate-900/80 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-900 z-10 font-bold"
+                className="absolute top-2.5 left-2.5 bg-slate-900/80 text-white w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-900 z-20 font-bold"
               >
                 ✕
               </button>
 
-              <div className="relative h-28 sm:h-40 w-full bg-slate-200">
-                <img
-                  src={selectedProp.image_url || FALLBACK_IMG}
-                  alt={selectedProp.title}
-                  className="w-full h-full object-cover"
-                />
-                {selectedProp.is_vip && (
-                  <span className="absolute top-2.5 right-2.5 bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full shadow">
-                    ★ مالك مباشر VIP
-                  </span>
-                )}
-              </div>
+              <PropertyImageSlider
+                images={selectedImages}
+                title={selectedProp.title}
+                heightClass="h-28 sm:h-40"
+                badge={
+                  selectedProp.is_vip ? (
+                    <span className="absolute top-2.5 right-2.5 bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full shadow z-10">
+                      ★ مالك مباشر VIP
+                    </span>
+                  ) : null
+                }
+              />
 
               <div className="p-3.5 sm:p-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
