@@ -237,6 +237,37 @@ function trackMetaEvent(
   }
 }
 
+async function copyToClipboardSafe(text: string): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fallback below for iOS WebViews and restricted contexts
+  }
+
+  try {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.setAttribute('readonly', '');
+    textArea.style.position = 'fixed';
+    textArea.style.top = '0';
+    textArea.style.left = '0';
+    textArea.style.opacity = '0';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    textArea.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    document.body.removeChild(textArea);
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
 export default function ServicesPage() {
   const calculatorRef = useRef<HTMLDivElement>(null);
 
@@ -264,19 +295,24 @@ export default function ServicesPage() {
   const [aiSource, setAiSource] = useState<'gemini' | 'local_engine' | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
 
-  // بيانات التسليم لفريق البصرة
+  // بيانات التسليم لفريق البصرة + حالة النسخ الاحتياطي للآيفون
   const [phone, setPhone] = useState('');
   const [extraAnswer, setExtraAnswer] = useState('');
   const [websiteTrap, setWebsiteTrap] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [copiedTarget, setCopiedTarget] = useState<'none' | 'card' | 'phone'>('none');
 
   const normalizedAdmin = normalizeIraqiPhone(
     String(ADMIN_WHATSAPP || '9647726394755')
   );
   const cleanAdminWa =
     normalizedAdmin.length >= 10 ? normalizedAdmin : '9647726394755';
+  const displayLocalWa = cleanAdminWa.startsWith('964')
+    ? `0${cleanAdminWa.slice(3)}`
+    : cleanAdminWa;
+  const intlAdminWa = `+${cleanAdminWa}`;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -542,6 +578,7 @@ export default function ServicesPage() {
     setAiSource(null);
     setAiLoading(true);
     setIsSuccess(false);
+    setCopiedTarget('none');
     setStep(2);
 
     trackMetaEvent('ViewContent', {
@@ -602,10 +639,8 @@ export default function ServicesPage() {
       .replace(/\s+/g, ' ')
       .trim();
 
-  const buildProjectCardWaUrl = (customerPhone?: string) => {
-    const baseUrl = `https://api.whatsapp.com/send?phone=${cleanAdminWa}`;
-    if (!breakdown) return baseUrl;
-
+  const buildProjectCardWaText = (customerPhone?: string) => {
+    if (!breakdown) return '';
     const lines = [
       'السلام عليكم فريق عقار مخرج بالبصرة',
       'اطلب عرض سعر رسمي وترتيب كشف ميداني لهذا المشروع:',
@@ -626,7 +661,35 @@ export default function ServicesPage() {
       lines.push(`رقمي: ${normalized || cleanWaText(customerPhone)}`);
     }
     lines.push('بانتظار تواصلكم لتثبيت السعر الرسمي.');
-    return `${baseUrl}&text=${encodeURIComponent(lines.join('\n'))}`;
+    return lines.join('\n');
+  };
+
+  const buildProjectCardWaUrl = (customerPhone?: string) => {
+    const baseUrl = `https://api.whatsapp.com/send?phone=${cleanAdminWa}`;
+    const text = buildProjectCardWaText(customerPhone);
+    if (!text) return baseUrl;
+    return `${baseUrl}&text=${encodeURIComponent(text)}`;
+  };
+
+  const handleCopyCard = async (customerPhone?: string) => {
+    const text = buildProjectCardWaText(customerPhone);
+    if (!text) return;
+    const payload = `${text}\n\nرقم واتساب عقار مخرج (البصرة): ${intlAdminWa} (${displayLocalWa})`;
+    const ok = await copyToClipboardSafe(payload);
+    if (ok) {
+      setCopiedTarget('card');
+      trackMetaEvent('Contact', { source: 'services_copy_card', service: serviceType });
+      setTimeout(() => setCopiedTarget('none'), 3500);
+    }
+  };
+
+  const handleCopyPhone = async () => {
+    const ok = await copyToClipboardSafe(intlAdminWa);
+    if (ok) {
+      setCopiedTarget('phone');
+      trackMetaEvent('Contact', { source: 'services_copy_phone', service: serviceType });
+      setTimeout(() => setCopiedTarget('none'), 3500);
+    }
   };
 
   const handleSubmitLead = async (e: React.FormEvent) => {
@@ -708,7 +771,7 @@ export default function ServicesPage() {
     setIsSubmitting(false);
     if (error) {
       setFormError(
-        'حدث خطأ مؤقت أثناء الحفظ، يمكنك مراسلتنا بالبطاقة الجاهزة مباشرة عبر زر الواتساب أدناه.'
+        'حدث خطأ مؤقت أثناء الحفظ، يمكنك مراسلتنا بالبطاقة الجاهزة مباشرة عبر زر الواتساب أو نسخها أدناه.'
       );
     } else {
       setIsSuccess(true);
@@ -1074,8 +1137,6 @@ export default function ServicesPage() {
 
                   <a
                     href={waQuickVoiceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     onClick={() => trackMetaEvent('Contact', { source: 'services_voice_wa' })}
                     className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold text-xs sm:text-sm py-3.5 rounded-xl transition-all"
                   >
@@ -1216,13 +1277,33 @@ export default function ServicesPage() {
                       </p>
                       <a
                         href={buildProjectCardWaUrl(phone)}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         onClick={() => trackMetaEvent('Contact', { source: 'hybrid_success_wa' })}
                         className="block w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-4 rounded-xl shadow-lg transition text-sm sm:text-base"
                       >
                         💬 إرسال بطاقة المقايسة الجاهزة عبر واتساب الآن
                       </a>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCard(phone)}
+                          className="w-full bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-xs py-3 rounded-xl transition"
+                        >
+                          {copiedTarget === 'card'
+                            ? '✅ تم نسخ رسالة المقايسة والرقم'
+                            : '📋 نسخ رسالة المقايسة والرقم'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCopyPhone}
+                          className="w-full bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-extrabold text-xs py-3 rounded-xl transition"
+                          dir="ltr"
+                        >
+                          {copiedTarget === 'phone'
+                            ? '✅ تم نسخ الرقم'
+                            : `📞 نسخ رقم الواتساب: ${displayLocalWa}`}
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <form
@@ -1308,8 +1389,6 @@ export default function ServicesPage() {
 
                       <a
                         href={buildProjectCardWaUrl()}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         onClick={() =>
                           trackMetaEvent('Contact', {
                             source: 'hybrid_direct_wa_card',
@@ -1320,6 +1399,28 @@ export default function ServicesPage() {
                       >
                         💬 افتح واتساب المنصة مباشرةً مع بطاقة المقايسة الجاهزة
                       </a>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCard()}
+                          className="w-full bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-extrabold text-xs py-3 rounded-xl transition"
+                        >
+                          {copiedTarget === 'card'
+                            ? '✅ تم نسخ رسالة المقايسة والرقم'
+                            : '📋 نسخ رسالة المقايسة والرقم'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCopyPhone}
+                          className="w-full bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-extrabold text-xs py-3 rounded-xl transition"
+                          dir="ltr"
+                        >
+                          {copiedTarget === 'phone'
+                            ? '✅ تم نسخ الرقم'
+                            : `📞 نسخ الرقم: ${displayLocalWa}`}
+                        </button>
+                      </div>
 
                       <p className="text-[11px] text-slate-500 text-center leading-relaxed">
                         🔒 رقمك محفوظ بسرية ولا يُنشر للعامة. الأرقام التقريبية بالدينار العراقي استرشادية وتُعتمد نهائياً بعد الكشف الميداني.
