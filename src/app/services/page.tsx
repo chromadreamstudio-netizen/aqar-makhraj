@@ -272,9 +272,11 @@ export default function ServicesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const cleanAdminWa = normalizeIraqiPhone(
+  const normalizedAdmin = normalizeIraqiPhone(
     String(ADMIN_WHATSAPP || '9647726394755')
   );
+  const cleanAdminWa =
+    normalizedAdmin.length >= 10 ? normalizedAdmin : '9647726394755';
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -593,35 +595,38 @@ export default function ServicesPage() {
     }
   };
 
+  const cleanWaText = (t: string) =>
+    t
+      .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\uFE0F]/g, '')
+      .replace(/[━═─—–]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
   const buildProjectCardWaUrl = (customerPhone?: string) => {
-    if (!breakdown) return `https://wa.me/${cleanAdminWa}`;
-    const clean = (t: string) =>
-      t
-        .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\uFE0F]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const baseUrl = `https://api.whatsapp.com/send?phone=${cleanAdminWa}`;
+    if (!breakdown) return baseUrl;
+
     const lines = [
-      'السلام عليكم فريق عقار مَخْرَج بالبصرة',
-      'استخدمت الحاسبة المجانية بالموقع وأريد عرض سعر رسمي وترتيب كشف ميداني لهذا المشروع:',
-      '━━━━━━━━━━━━━━━',
-      `- الخدمة: ${selectedServiceLabel}`,
-      `- المنطقة: ${district}`,
-      `- القياس والتفصيل: ${quantity} ${breakdown.unitLabel} - ${breakdown.scopeLabel}`,
-      `- التقدير التقريبي بالموقع: ${formatIqdRange(breakdown.minIqd, breakdown.maxIqd)}`,
-      `- المدة المتوقعة: ${breakdown.durationDays}`,
+      'السلام عليكم فريق عقار مخرج بالبصرة',
+      'اطلب عرض سعر رسمي وترتيب كشف ميداني لهذا المشروع:',
+      `الخدمة: ${cleanWaText(selectedServiceLabel)}`,
+      `المنطقة: ${cleanWaText(district)}`,
+      `القياس: ${quantity} ${cleanWaText(breakdown.unitLabel)} - ${cleanWaText(breakdown.scopeLabel)}`,
+      `التقدير التقريبي: ${cleanWaText(formatIqdRange(breakdown.minIqd, breakdown.maxIqd))}`,
+      `المدة المتوقعة: ${cleanWaText(breakdown.durationDays)}`,
     ];
     if (projectDetails.trim()) {
-      lines.push(`- تفاصيل المكان: ${clean(projectDetails)}`);
+      lines.push(`تفاصيل المكان: ${cleanWaText(projectDetails)}`);
     }
     if (extraAnswer.trim()) {
-      lines.push(`- موعد التنفيذ: ${clean(extraAnswer)}`);
+      lines.push(`موعد التنفيذ: ${cleanWaText(extraAnswer)}`);
     }
     if (customerPhone) {
-      lines.push(`- رقمي المسجّل: ${customerPhone}`);
+      const normalized = normalizeIraqiPhone(customerPhone);
+      lines.push(`رقمي: ${normalized || cleanWaText(customerPhone)}`);
     }
-    lines.push('━━━━━━━━━━━━━━━');
-    lines.push('بانتظار تواصلكم لترتيب الكشف الميداني وتثبيت عرض السعر الرسمي.');
-    return `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(lines.join('\n'))}`;
+    lines.push('بانتظار تواصلكم لتثبيت السعر الرسمي.');
+    return `${baseUrl}&text=${encodeURIComponent(lines.join('\n'))}`;
   };
 
   const handleSubmitLead = async (e: React.FormEvent) => {
@@ -710,8 +715,8 @@ export default function ServicesPage() {
     }
   };
 
-  const waQuickVoiceUrl = `https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(
-    `السلام عليكم فريق عقار مَخْرَج، أريد عرض سعر رسمي وترتيب كشف ميداني لمشروع (${selectedServiceLabel}) في البصرة - ${district}، راح أدزلكم التفاصيل ببصمة صوتية:`
+  const waQuickVoiceUrl = `https://api.whatsapp.com/send?phone=${cleanAdminWa}&text=${encodeURIComponent(
+    `السلام عليكم فريق عقار مخرج، اريد عرض سعر رسمي وترتيب كشف ميداني لمشروع ${cleanWaText(selectedServiceLabel)} في البصرة - ${cleanWaText(district)}، سارسل التفاصيل ببصمة صوتية.`
   )}`;
 
   const qtyMeta = (() => {
