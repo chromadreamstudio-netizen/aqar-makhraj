@@ -235,7 +235,7 @@ export default function ExploreMapPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default');
   const [showGuide, setShowGuide] = useState(true);
-  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
+  const [mobileView, setMobileView] = useState<'map' | 'list'>('list');
   const [selectedProp, setSelectedProp] = useState<MarketListing | null>(null);
   const [showUpgradeTrap, setShowUpgradeTrap] = useState(false);
   const trapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -281,7 +281,10 @@ export default function ExploreMapPage() {
         const lid = sp.get('listing');
         if (lid) {
           const found = basraOnly.find((x) => x.id === lid);
-          if (found) setSelectedProp(found);
+          if (found) {
+            setSelectedProp(found);
+            setMobileView('map');
+          }
         }
       }
       setLoading(false);
