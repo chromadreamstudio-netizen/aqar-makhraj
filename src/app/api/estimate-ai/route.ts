@@ -11,8 +11,9 @@ interface EstimateAiPayload {
   scopeLabel: string;
   finishLabel: string;
   includeSolar: boolean;
-  estimatedMinUsd: number;
-  estimatedMaxUsd: number;
+  estimatedMinIqd: number;
+  estimatedMaxIqd: number;
+  estimatedRangeText: string;
   durationDays: string;
   userNotes?: string;
 }
@@ -26,8 +27,8 @@ interface AiAdvice {
 
 const GEMINI_MODELS = [
   'gemini-flash-lite-latest',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
   'gemini-3.1-flash-lite',
 ];
 
@@ -36,7 +37,7 @@ function buildLocalFallback(p: EstimateAiPayload): AiAdvice {
     salty_humid: `في منطقة (${p.district}) نسبة الأملاح والرطوبة الأرضية أعلى من غيرها بالبصرة، لذلك نجاح شغل (${p.serviceLabel}) يعتمد بالدرجة الأولى على استخدام مواد مقاومة للأملاح وعزل رطوبة مضبوط قبل الإنهاء.`,
     premium_center: `في (${p.district}) تكلفة التنفيذ تميل للارتفاع قليلاً بسبب ضوابط دخول سيارات المواد وأوقات العمل داخل الأحياء والمجمعات، لذا الاتفاق المسبق على النقل وتنظيف الأنقاض يوفر عليك مفاجآت كثيرة.`,
     zubair_west: `منطقة (${p.district}) قريبة من مقالع السبيس ومواد البناء، وهذا يعطيك ميزة سعرية واضحة بالمواد والنقل إذا تم شراء الكرستة بشكل منظم وبكميات مدروسة.`,
-    standard_basra: `متوسط أسعار (${p.serviceLabel}) في (${p.district}) مستقر ضمن نطاق سوق البصرة الحالي، والفرق الحقيقي بين المقاولين يكون في منشأ المواد وضمان التنفيذ وليس في السعر الإجمالي فقط.`,
+    standard_basra: `متوسط أسعار (${p.serviceLabel}) في (${p.district}) مستقر ضمن نطاق سوق البصرة الحالي بالدينار العراقي، والفرق الحقيقي بين المقاولين يكون في منشأ المواد وضمان التنفيذ وليس في السعر الإجمالي فقط.`,
   };
 
   const trapByService: Record<string, string> = {
@@ -80,7 +81,7 @@ function buildLocalFallback(p: EstimateAiPayload): AiAdvice {
     qualifyingQuestion:
       p.serviceType === 'building'
         ? 'هل الأرض جاهزة ولها خريطة هندسية حالياً أم تحتاج كشفاً ميدانياً أولاً، ومتى تنوي البدء؟'
-        : 'هل الشغل جاهز للتنفيذ خلال هذا الشهر، وهل يمكنك إرسال صورة أو بصمة صوت سريعة للمكان لحسين لترتيب الكشف الميداني وعرض السعر الرسمي؟',
+        : 'متى ناوي تباشر بالشغل، وهل يمكنك إرسال صورة أو بصمة صوت سريعة للمكان لترتيب الكشف الميداني وتثبيت السعر الرسمي؟',
   };
 }
 
@@ -130,9 +131,16 @@ export async function POST(req: Request) {
   }
 
   const safeNotes = String(payload.userNotes || '').trim().slice(0, 400);
+  const rangeDisplay =
+    payload.estimatedRangeText ||
+    `${Number(payload.estimatedMinIqd || 0).toLocaleString('en-US')} إلى ${Number(
+      payload.estimatedMaxIqd || 0
+    ).toLocaleString('en-US')} دينار عراقي`;
+
   const prompt = [
     'أنت المستشار الهندسي الذكي في منصة «عقار مَخْرَج» بمدينة البصرة في العراق.',
-    'مهمتك: تقديم تشخيص هندسي مختصر وواقعي باللهجة العراقية المهذبة والواثقة بناءً على المقايسة المحسوبة للعميل، بدون تغيير الأرقام المحسوبة.',
+    'مهمتك: تقديم تشخيص هندسي مختصر وواقعي باللهجة العراقية المهذبة والواثقة بناءً على المقايسة المحسوبة للعميل.',
+    'قاعدة صارمة: ممنوع تماماً ذكر الدولار الأمريكي أو رمز $؛ أي إشارة مالية تكون بالدينار العراقي (د.ع) فقط، ولا تغيّر الأرقام المحسوبة.',
     '',
     'بيانات المشروع:',
     `- الخدمة: ${payload.serviceLabel} (${payload.serviceType})`,
@@ -140,7 +148,7 @@ export async function POST(req: Request) {
     `- الكمية/القياس: ${payload.quantity} ${payload.unitLabel}`,
     `- التفصيل: ${payload.scopeLabel} | المستوى: ${payload.finishLabel}`,
     `- طاقة شمسية مضافة: ${payload.includeSolar ? 'نعم' : 'لا'}`,
-    `- النطاق التقديري المحسوب: $${payload.estimatedMinUsd.toLocaleString('en-US')} إلى $${payload.estimatedMaxUsd.toLocaleString('en-US')}`,
+    `- النطاق التقديري التقريبي: ${rangeDisplay}`,
     `- المدة التنفيذية المتوقعة: ${payload.durationDays}`,
     safeNotes ? `- ملاحظة العميل الخاصة: ${safeNotes}` : '- ملاحظة العميل الخاصة: لا توجد',
     '',
@@ -148,7 +156,7 @@ export async function POST(req: Request) {
     '1. "areaInsight": تشخيص فني خاص بمنطقة العميل بالبصرة (التربة/الأملاح/الحرارة/النقل) وربطه بملاحظة العميل إن وُجدت.',
     '2. "contractorTrap": أكبر فخ يتلاعب به بعض المقاولين في هذا الشغل تحديداً بالبصرة.',
     '3. "smartTip": نصيحة هندسية عملية توفر على العميل 10%-20% بدون التنازل عن الجودة.',
-    '4. "qualifyingQuestion": سؤال تأهيلي ذكي واحد يجهّز العميل للتواصل مع حسين لترتيب الكشف الميداني وعرض السعر الرسمي (دون ذكر معاينة مجانية أو 3 عروض).',
+    '4. "qualifyingQuestion": سؤال تأهيلي ذكي واحد يجهّز العميل للتواصل مع فريق المنصة لترتيب الكشف الميداني وتثبيت السعر الرسمي (دون ذكر معاينة مجانية أو 3 عروض).',
   ].join('\n');
 
   for (const model of GEMINI_MODELS) {
