@@ -9,6 +9,7 @@ export interface MarketListing {
   title: string;
   description: string | null;
   city: string;
+  governorate?: string | null;
   district: string;
   listing_type: 'rent' | 'sale' | 'exit' | 'swap';
   property_category: string;
@@ -33,16 +34,30 @@ interface Props {
   onSelect: (item: MarketListing) => void;
   verifiedPhones?: string[];
   focusDistrict?: string;
+  geoCoordsMap?: Record<string, [number, number]>;
+  defaultCenter?: [number, number];
+  governorateLabel?: string;
 }
 
 const COMPOUND_PIN_RE =
-  /مجمع|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|الجوهره|السندباد|ضفاف البصرة|أفق البصرة|افق البصرة|الفردوس|بوابة البصرة|النخيل|اللؤلؤة/;
+  /مجمع|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|الجوهره|السندباد|ضفاف البصرة|أفق البصرة|افق البصرة|الفردوس|بوابة البصرة|النخيل|اللؤلؤة|بسماية|بسمايه|بوابة العراق|إمباير|دريم سيتي/;
+
+const PROXIMITY_STRIP_RE =
+  /(?:مقابل|قرب|بالقرب\s+من|بجانب|خلف|يم|قريب\s+من|قريب\s+على)\s+(?:مجمع\s+|مدينة\s+)?\S+(?:\s+\S+)?/g;
+
+export function isActualCompoundListing(
+  item: Pick<MarketListing, 'listing_type' | 'title' | 'district'>
+): boolean {
+  if (item.listing_type === 'exit') return true;
+  const dist = (item.district || '').trim();
+  if (dist.startsWith('مجمع') || dist.startsWith('مدينة ')) return true;
+  const cleanedTitle = (item.title || '').replace(PROXIMITY_STRIP_RE, '');
+  return COMPOUND_PIN_RE.test(cleanedTitle);
+}
 
 const BASRA_CENTER: [number, number] = [30.5085, 47.81];
 
-// إحداثيات دقيقة للأحياء الصغيرة والمقاطعات والمجمعات السكنية في البصرة
 export const SUBDISTRICT_COORDS: Record<string, [number, number]> = {
-  // المجمعات السكنية
   'مجمع الأمل السكني': [30.483, 47.81],
   'مجمع النرجس السكني': [30.485, 47.848],
   'مجمع السندباد السكني': [30.474, 47.855],
@@ -56,7 +71,6 @@ export const SUBDISTRICT_COORDS: Record<string, [number, number]> = {
   'مجمع الفردوس السكني': [30.502, 47.86],
   'مجمع بوابة البصرة': [30.47, 47.825],
   'مجمع النخيل السكني': [30.465, 47.86],
-  // شط العرب والتنومة
   'شط العرب - الأكوات الثالثة': [30.536, 47.893],
   'شط العرب - الأكوات الثانية': [30.532, 47.885],
   'شط العرب - الأكوات الأولى': [30.528, 47.878],
@@ -66,16 +80,11 @@ export const SUBDISTRICT_COORDS: Record<string, [number, number]> = {
   'شط العرب - باب الهوى': [30.512, 47.872],
   'شط العرب - الصالحية': [30.498, 47.868],
   'شط العرب - العجيراوية الشمالية': [30.562, 47.865],
-  'شط العرب - العجيراوية': [30.556, 47.868],
-  'شط العرب - الكرمة (كرمة علي)': [30.585, 47.78],
   'شط العرب - مقاطعة الأساتذة': [30.52, 47.89],
   'شط العرب - حي النور': [30.51, 47.885],
-  'شط العرب - أراضي الصبخ': [30.488, 47.875],
-  'شط العرب - النشوة': [30.615, 47.92],
-  'شط العرب - الكزيزة': [30.575, 47.82],
+  'شط العرب - الكرمة (كرمة علي)': [30.585, 47.78],
   'التنومة': [30.524, 47.868],
   'شط العرب': [30.525, 47.875],
-  // مركز البصرة
   'العشار': [30.5085, 47.835],
   'الجزائر': [30.511, 47.826],
   'الطويسة': [30.5015, 47.823],
@@ -111,23 +120,17 @@ export const SUBDISTRICT_COORDS: Record<string, [number, number]> = {
   'حي الجامعة': [30.497, 47.808],
   'حي النرجس': [30.486, 47.844],
   'توزيع الصحة': [30.474, 47.792],
-  // القبلة
   'القبلة - حي بغداد': [30.462, 47.778],
   'الطوبة والنخيلة': [30.535, 47.745],
   'القبلة': [30.468, 47.786],
-  // أبو الخصيب
   'أبو الخصيب - كوت الحجاج': [30.468, 47.872],
   'أبو الخصيب - حمدان': [30.459, 47.895],
   'أبو الخصيب - مهيجران': [30.453, 47.908],
   'أبو الخصيب - نهر خوز': [30.446, 47.94],
-  'أبو الخصيب - كوت ثويني': [30.45, 47.918],
-  'أبو الخصيب - طلاع الحمزة': [30.44, 47.932],
   'أبو الخصيب - الفيروزية': [30.462, 47.884],
   'أبو الخصيب - السيمر': [30.447, 47.915],
   'أبو الخصيب - جيكور': [30.435, 47.955],
-  'أبو الخصيب - السيبة': [30.335, 48.255],
   'أبو الخصيب': [30.443, 47.925],
-  // الزبير والمناطق الأخرى
   'الزبير - المربد القديم': [30.398, 47.71],
   'الزبير - المربد الجديد': [30.404, 47.718],
   'الزبير - الدريهمية': [30.38, 47.69],
@@ -143,11 +146,14 @@ export const SUBDISTRICT_COORDS: Record<string, [number, number]> = {
   'الفاو': [29.974, 48.473],
 };
 
-function findSubdistrictCoord(district: string): [number, number] | null {
+function findSubdistrictCoord(
+  district: string,
+  coordsDict: Record<string, [number, number]>
+): [number, number] | null {
   const clean = (district || '').trim();
   if (!clean) return null;
-  if (SUBDISTRICT_COORDS[clean]) return SUBDISTRICT_COORDS[clean];
-  for (const [k, coords] of Object.entries(SUBDISTRICT_COORDS)) {
+  if (coordsDict[clean]) return coordsDict[clean];
+  for (const [k, coords] of Object.entries(coordsDict)) {
     if (clean.includes(k) || k.includes(clean)) {
       return coords;
     }
@@ -170,19 +176,23 @@ function formatPinPrice(item: MarketListing): string {
   return `${Math.round(num / 1000)} ألف`;
 }
 
-// توزيع حلزوني ذكي مع توجيه العقارات ذات الإحداثيات الافتراضية إلى حيّها الصغير الفعلي
-function spreadOverlappingCoords(items: MarketListing[]) {
+function spreadOverlappingCoords(
+  items: MarketListing[],
+  coordsDict: Record<string, [number, number]>,
+  center: [number, number]
+) {
   const buckets = new Map<string, number>();
   return items.map((item) => {
     const rawLat = Number(item.lat);
     const rawLng = Number(item.lng);
-    const isInvalid = !Number.isFinite(rawLat) || !Number.isFinite(rawLng) || rawLat === 0 || rawLng === 0;
+    const isInvalid =
+      !Number.isFinite(rawLat) || !Number.isFinite(rawLng) || rawLat === 0 || rawLng === 0;
     const isGenericCenter =
-      Math.abs(rawLat - BASRA_CENTER[0]) < 0.004 && Math.abs(rawLng - BASRA_CENTER[1]) < 0.004;
+      Math.abs(rawLat - center[0]) < 0.004 && Math.abs(rawLng - center[1]) < 0.004;
 
-    const subCoord = findSubdistrictCoord(item.district);
-    let baseLat = isInvalid ? BASRA_CENTER[0] : rawLat;
-    let baseLng = isInvalid ? BASRA_CENTER[1] : rawLng;
+    const subCoord = findSubdistrictCoord(item.district, coordsDict);
+    let baseLat = isInvalid ? center[0] : rawLat;
+    let baseLng = isInvalid ? center[1] : rawLng;
 
     if ((isInvalid || isGenericCenter) && subCoord) {
       baseLat = subCoord[0];
@@ -211,6 +221,9 @@ export default function BasraLeafletMap({
   onSelect,
   verifiedPhones = [],
   focusDistrict,
+  geoCoordsMap,
+  defaultCenter = BASRA_CENTER,
+  governorateLabel = 'البصرة',
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -218,7 +231,15 @@ export default function BasraLeafletMap({
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
-  const dispersed = useMemo(() => spreadOverlappingCoords(listings), [listings]);
+  const mergedCoords = useMemo(
+    () => ({ ...SUBDISTRICT_COORDS, ...(geoCoordsMap || {}) }),
+    [geoCoordsMap]
+  );
+
+  const dispersed = useMemo(
+    () => spreadOverlappingCoords(listings, mergedCoords, defaultCenter),
+    [listings, mergedCoords, defaultCenter]
+  );
   const dispersedRef = useRef(dispersed);
   dispersedRef.current = dispersed;
 
@@ -226,7 +247,7 @@ export default function BasraLeafletMap({
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: BASRA_CENTER,
+      center: defaultCenter,
       zoom: 12,
       zoomControl: true,
       preferCanvas: true,
@@ -267,7 +288,17 @@ export default function BasraLeafletMap({
     };
   }, []);
 
-  // رسم الدبابيس فقط عند تغيّر القائمة أو العقار المختار
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    try {
+      map.setView(defaultCenter, 12, { animate: !isMobile });
+    } catch {
+      // تجاهل أي تعارض حركي
+    }
+  }, [defaultCenter]);
+
   useEffect(() => {
     const map = mapRef.current;
     const layer = markersLayerRef.current;
@@ -279,8 +310,7 @@ export default function BasraLeafletMap({
       const isSelected = item.id === selectedId;
       const shortPrice = formatPinPrice(item);
 
-      const isCompound =
-        item.listing_type === 'exit' || COMPOUND_PIN_RE.test(item.title + ' ' + item.district);
+      const isCompound = isActualCompoundListing(item);
       const phoneTail = (item.owner_phone || '').replace(/\D/g, '').slice(-10);
       const isVerified = Boolean(item.is_vip || (phoneTail && verifiedPhones.includes(phoneTail)));
       const bg = isSelected
@@ -314,11 +344,10 @@ export default function BasraLeafletMap({
     });
   }, [dispersed, selectedId, verifiedPhones]);
 
-  // تقريب الخريطة تلقائياً عند اختيار حي صغير أو مجمع سكني من القائمة
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focusDistrict || focusDistrict === 'all' || focusDistrict === 'الكل') return;
-    const coords = findSubdistrictCoord(focusDistrict);
+    const coords = findSubdistrictCoord(focusDistrict, mergedCoords);
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     try {
       if (coords) {
@@ -330,9 +359,8 @@ export default function BasraLeafletMap({
     } catch {
       // تجاهل أي تعارض حركي
     }
-  }, [focusDistrict]);
+  }, [focusDistrict, mergedCoords]);
 
-  // تحريك الكاميرا عند اختيار عقار
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedId) return;
@@ -357,7 +385,7 @@ export default function BasraLeafletMap({
     const map = mapRef.current;
     if (!map) return;
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    map.setView(BASRA_CENTER, 12, { animate: !isMobile });
+    map.setView(defaultCenter, 12, { animate: !isMobile });
   };
 
   return (
@@ -368,7 +396,7 @@ export default function BasraLeafletMap({
         onClick={handleRecenter}
         className="absolute top-3 right-3 z-[400] bg-white/95 hover:bg-slate-900 hover:text-white text-slate-900 border border-slate-200 shadow-lg px-3 py-2 rounded-xl text-xs font-extrabold transition-colors"
       >
-        🎯 مركز البصرة
+        🎯 مركز {governorateLabel}
       </button>
     </div>
   );

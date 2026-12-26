@@ -60,7 +60,7 @@ const TYPE_LABELS: Record<string, string> = {
   swap: '🔄 مراوس',
 };
 
-// استبعاد المحافظات الأخرى فقط بدون استبعاد (القبلة - حي بغداد) داخل البصرة
+// استبعاد المحافظات الأخرى فقط عند عرض البصرة (بدون استبعاد حي بغداد)
 const NON_BASRA_RE =
   /أربيل|اربيل|كوردستان|كردستان|العرصات|الجادرية|الجادريه|المنصور|الكرادة|الكراده|السيدية|سيديه|السليمانية|الموصل|النجف|كربلاء/;
 
@@ -149,9 +149,22 @@ interface VerifiedPartner {
   badge_label?: string | null;
 }
 
+interface GeoLocationRow {
+  slug: string;
+  governorate: string;
+  district: string | null;
+  name_ar: string;
+  loc_type: 'governorate' | 'subdistrict' | 'complex';
+  lat: number;
+  lng: number;
+  ops_status: 'active' | 'waitlist' | 'hidden';
+}
+
 const ADMIN_TAIL = ADMIN_WHATSAPP.replace(/\D/g, '').slice(-10);
 const COMPOUND_RE =
-  /مجمع|مدينة\s+.*السكن|الأندلس|الاندلس|شط العرب السكن|بوابة البصرة|أبراج|ابراج|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|الجوهره|السندباد|ضفاف البصرة|أفق البصرة|افق البصرة|الفردوس|نخيل البصرة/;
+  /مجمع|مدينة\s+.*السكن|الأندلس|الاندلس|شط العرب السكن|بوابة البصرة|أبراج|ابراج|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|الجوهره|السندباد|ضفاف البصرة|أفق البصرة|افق البصرة|الفردوس|نخيل البصرة|بسماية|بسمايه|بوابة العراق|إمباير|دريم سيتي/;
+const PROXIMITY_STRIP_RE =
+  /(?:مقابل|قرب|بالقرب\s+من|بجانب|خلف|يم|قريب\s+من|قريب\s+على)\s+(?:مجمع\s+|مدينة\s+)?\S+(?:\s+\S+)?/g;
 
 function normTail(p?: string | null) {
   return String(p || '').replace(/\D/g, '').slice(-10);
@@ -181,7 +194,7 @@ function logMapClick(payload: {
         () => {}
       );
   } catch {
-    // تجاهل أي خطأ عابر في التتبع حتى لا يتعطل التحويل للواتساب
+    // تجاهل أي خطأ عابر في التتبع
   }
 }
 
@@ -280,8 +293,12 @@ function PropertyImageSlider({
 }
 
 export default function ExploreMapPage() {
-  const [listings, setListings] = useState<MarketListing[]>([]);
+  const [allListings, setAllListings] = useState<MarketListing[]>([]);
   const [partners, setPartners] = useState<VerifiedPartner[]>([]);
+  const [geoRows, setGeoRows] = useState<GeoLocationRow[]>([]);
+  const [selectedGov, setSelectedGov] = useState('البصرة');
+  const [waitlistModalGov, setWaitlistModalGov] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<'all' | 'sale' | 'compound' | 'rent' | 'exit'>('all');
   const [districtFilter, setDistrictFilter] = useState('all');
@@ -294,28 +311,36 @@ export default function ExploreMapPage() {
   const trapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const fetchListings = async () => {
+    const fetchAll = async () => {
       setLoading(true);
-      const { data } = await supabase
-        .from('market_listings')
-        .select('*')
-        .eq('status', 'active')
-        .order('is_vip', { ascending: false })
-        .order('created_at', { ascending: false });
+      const [listRes, partRes, geoRes] = await Promise.all([
+        supabase
+          .from('market_listings')
+          .select('*')
+          .eq('status', 'active')
+          .order('is_vip', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('verified_partners')
+          .select(
+            'id,company_name,specialty,district,phone_number,is_verified,partner_tier,subscription_expires_at,badge_label'
+          )
+          .eq('is_verified', true),
+        supabase
+          .from('geo_locations')
+          .select('slug,governorate,district,name_ar,loc_type,lat,lng,ops_status')
+          .neq('ops_status', 'hidden'),
+      ]);
 
-      const raw = (data as MarketListing[]) || [];
-      const basraOnly = raw.filter((x) => !NON_BASRA_RE.test([x.title, x.district, x.city].join(' ')));
-      setListings(basraOnly);
+      const raw = (listRes.data as MarketListing[]) || [];
+      setAllListings(raw);
 
-      const { data: pData } = await supabase
-        .from('verified_partners')
-        .select(
-          'id,company_name,specialty,district,phone_number,is_verified,partner_tier,subscription_expires_at,badge_label'
-        )
-        .eq('is_verified', true);
+      if (!geoRes.error && geoRes.data) {
+        setGeoRows(geoRes.data as GeoLocationRow[]);
+      }
 
       const nowMs = Date.now();
-      const activePartners = ((pData as VerifiedPartner[]) || []).filter((p) => {
+      const activePartners = ((partRes.data as VerifiedPartner[]) || []).filter((p) => {
         const tierOk =
           ['office', 'developer', 'vip_office'].includes(String(p.partner_tier || '')) ||
           /عقار|مكتب|مطور|مجمع|استثمار/.test(String(p.specialty || ''));
@@ -333,7 +358,7 @@ export default function ExploreMapPage() {
         if (dist) setDistrictFilter(dist);
         const lid = sp.get('listing');
         if (lid) {
-          const found = basraOnly.find((x) => x.id === lid);
+          const found = raw.find((x) => x.id === lid);
           if (found) {
             setSelectedProp(found);
             setMobileView('map');
@@ -342,12 +367,61 @@ export default function ExploreMapPage() {
       }
       setLoading(false);
     };
-    fetchListings();
+    fetchAll();
 
     return () => {
       if (trapTimerRef.current) clearTimeout(trapTimerRef.current);
     };
   }, []);
+
+  // استخراج المحافظات المفعّلة ومحافظات قائمة الانتظار من جدول geo_locations
+  const { activeGovs, waitlistGovs, govCenter, govCoordsMap } = useMemo(() => {
+    const govEntries = geoRows.filter((r) => r.loc_type === 'governorate');
+    const act = govEntries.filter((r) => r.ops_status === 'active');
+    const wait = govEntries.filter((r) => r.ops_status === 'waitlist');
+
+    const activeList =
+      act.length > 0
+        ? act.map((g) => ({ key: g.governorate, label: g.name_ar, center: [g.lat, g.lng] as [number, number] }))
+        : [{ key: 'البصرة', label: 'البصرة', center: [30.5085, 47.81] as [number, number] }];
+
+    const waitlistList =
+      wait.length > 0
+        ? wait.map((g) => ({ key: g.governorate, label: g.name_ar }))
+        : [
+            { key: 'بغداد', label: 'بغداد' },
+            { key: 'النجف', label: 'النجف الأشرف' },
+            { key: 'كربلاء', label: 'كربلاء المقدسة' },
+            { key: 'أربيل', label: 'أربيل' },
+          ];
+
+    const currentGovObj = activeList.find((g) => g.key === selectedGov) || activeList[0];
+    const coordsMap: Record<string, [number, number]> = {};
+    for (const r of geoRows) {
+      if (r.governorate === selectedGov && r.loc_type !== 'governorate') {
+        coordsMap[r.name_ar] = [r.lat, r.lng];
+      }
+    }
+
+    return {
+      activeGovs: activeList,
+      waitlistGovs: waitlistList,
+      govCenter: currentGovObj.center,
+      govCoordsMap: coordsMap,
+    };
+  }, [geoRows, selectedGov]);
+
+  // عقارات المحافظة المفعّلة المختارة حالياً
+  const listings = useMemo(() => {
+    return allListings.filter((x) => {
+      const gov = (x.governorate || 'البصرة').trim();
+      if (gov !== selectedGov) return false;
+      if (selectedGov === 'البصرة' && NON_BASRA_RE.test([x.title, x.district, x.city].join(' '))) {
+        return false;
+      }
+      return true;
+    });
+  }, [allListings, selectedGov]);
 
   const findPartnerForListing = useCallback(
     (item: MarketListing) => {
@@ -358,16 +432,21 @@ export default function ExploreMapPage() {
     [partners]
   );
 
+  // تمييز دقيق للمجمعات السكنية مع استثناء عبارات (مقابل / قرب / بجانب مجمع)
   const isCompoundItem = useCallback(
     (item: MarketListing) => {
       const mp = findPartnerForListing(item);
       if (mp?.partner_tier === 'developer') return true;
-      return item.listing_type === 'exit' || COMPOUND_RE.test(`${item.title} ${item.district}`);
+      if (item.listing_type === 'exit') return true;
+      const dist = (item.district || '').trim();
+      if (dist.startsWith('مجمع') || dist.startsWith('مدينة ')) return true;
+      const cleanedTitle = (item.title || '').replace(PROXIMITY_STRIP_RE, '');
+      return COMPOUND_RE.test(cleanedTitle);
     },
     [findPartnerForListing]
   );
 
-  // تقسيم القائمة الجغرافية إلى: مجمعات سكنية + أحياء صغيرة بها عروض + أحياء إضافية للطلب المباشر
+  // بناء القائمة الجغرافية ديناميكياً من geo_locations + عقارات المحافظة
   const groupedDistricts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const x of listings) {
@@ -375,12 +454,23 @@ export default function ExploreMapPage() {
       if (d) counts.set(d, (counts.get(d) || 0) + 1);
     }
 
-    const complexSet = new Set<string>(KEY_BASRA_COMPLEXES);
+    const dbComplexes = geoRows
+      .filter((r) => r.governorate === selectedGov && r.ops_status === 'active' && r.loc_type === 'complex')
+      .map((r) => r.name_ar);
+    const dbSubdistricts = geoRows
+      .filter((r) => r.governorate === selectedGov && r.ops_status === 'active' && r.loc_type === 'subdistrict')
+      .map((r) => r.name_ar);
+
+    const seedComplexes = dbComplexes.length > 0 ? dbComplexes : selectedGov === 'البصرة' ? KEY_BASRA_COMPLEXES : [];
+    const seedSubs = dbSubdistricts.length > 0 ? dbSubdistricts : selectedGov === 'البصرة' ? KEY_BASRA_SUBDISTRICTS : [];
+
+    const complexSet = new Set<string>(seedComplexes);
     for (const d of counts.keys()) {
-      if (d.startsWith('مجمع') || COMPOUND_RE.test(d)) {
+      if (d.startsWith('مجمع') || d.startsWith('مدينة ')) {
         complexSet.add(d);
       }
     }
+
     const complexes = Array.from(complexSet)
       .map((name) => ({ name, count: counts.get(name) || 0 }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
@@ -391,7 +481,7 @@ export default function ExploreMapPage() {
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
 
     const activeNames = new Set(activeSubdistricts.map((x) => x.name));
-    const requestableSubdistricts = KEY_BASRA_SUBDISTRICTS.filter(
+    const requestableSubdistricts = seedSubs.filter(
       (name) => !complexSet.has(name) && !activeNames.has(name)
     );
 
@@ -402,9 +492,8 @@ export default function ExploreMapPage() {
     ];
 
     return { complexes, activeSubdistricts, requestableSubdistricts, allSearchableLocations };
-  }, [listings]);
+  }, [listings, geoRows, selectedGov]);
 
-  // اكتشاف الأحياء والمجمعات المطابقة تلقائياً عند الكتابة في مربع البحث (مثل: بغداد -> القبلة - حي بغداد)
   const matchedSearchLocations = useMemo(() => {
     const qNorm = normalizeAr(searchQuery);
     if (qNorm.length < 2) return [];
@@ -476,34 +565,32 @@ export default function ExploreMapPage() {
   const currentDistrictLabel =
     districtFilter !== 'all'
       ? districtFilter
-      : detectedLocationName || (searchQuery.trim() ? searchQuery.trim() : 'أحياء البصرة');
+      : detectedLocationName || (searchQuery.trim() ? searchQuery.trim() : `أحياء ${selectedGov}`);
 
   const focusDistrictForMap =
     districtFilter !== 'all' ? districtFilter : detectedLocationName || 'all';
 
   const isComplexSearch =
     filterType === 'compound' ||
-    (currentDistrictLabel !== 'أحياء البصرة' &&
-      (currentDistrictLabel.startsWith('مجمع') || COMPOUND_RE.test(currentDistrictLabel)));
+    (currentDistrictLabel !== `أحياء ${selectedGov}` &&
+      (currentDistrictLabel.startsWith('مجمع') || currentDistrictLabel.startsWith('مدينة ')));
 
-  // الحالة 2 و 3: طلب عقار خاص بالحي الصغير أو داخل مجمع سكني -> يُحوَّل فوراً لجروب أبو كرم
   const customRequestWaText = isComplexSearch
-    ? `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن عقار (شراء كاش/أقساط أو إيجار) داخل (${
-        currentDistrictLabel !== 'أحياء البصرة' ? currentDistrictLabel : 'مجمع سكني بالبصرة'
+    ? `السلام عليكم فريق عقار مَخْرَج (${selectedGov})، أبحث عن عقار (شراء كاش/أقساط أو إيجار) داخل (${
+        currentDistrictLabel !== `أحياء ${selectedGov}` ? currentDistrictLabel : `مجمع سكني في ${selectedGov}`
       })${searchQuery.trim() && searchQuery.trim() !== currentDistrictLabel ? ` — تفاصيل إضافية: ${searchQuery.trim()}` : ''}. أرجو تزويدي بأفضل العروض المتوفرة حالياً.`
-    : `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن عقار في الحي الصغير (${currentDistrictLabel}) ولم أجد طلبي المناسب على الخريطة حالياً${
+    : `السلام عليكم فريق عقار مَخْرَج (${selectedGov})، أبحث عن عقار في الحي الصغير (${currentDistrictLabel}) ولم أجد طلبي المناسب على الخريطة حالياً${
         searchQuery.trim() && searchQuery.trim() !== currentDistrictLabel ? ` (${searchQuery.trim()})` : ''
-      }. أرجو من فريقكم بالبصرة البحث لي عند مكاتب (${currentDistrictLabel}) وتزويدي بأقرب العروض.`;
+      }. أرجو من فريقكم الميداني البحث لي عند مكاتب (${currentDistrictLabel}) وتزويدي بأقرب العروض.`;
 
   const customRequestWaHref = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
     customRequestWaText
   )}`;
 
-  // الحالة 4: النشر المجاني لمدة 3 أشهر للمكاتب والمجمعات والملاك
   const freePartnerWaText =
     filterType === 'compound'
-      ? 'السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن إدارة مبيعات مجمع سكني ونرغب بإضافة مشروعنا على خريطة أحياء البصرة مجاناً لمدة 3 أشهر بدون أي رسوم مقدمة.'
-      : `السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن مكتب عقار / مالك مباشر في (${currentDistrictLabel}) ونرغب بنشر عروضنا على خريطة البصرة مجاناً 100% لمدة 3 أشهر بدون أي اشتراك مقدم.`;
+      ? `السلام عليكم إدارة عقار مَخْرَج (${selectedGov})، نحن إدارة مبيعات مجمع سكني ونرغب بإضافة مشروعنا على الخريطة مجاناً لمدة 3 أشهر بدون أي رسوم مقدمة.`
+      : `السلام عليكم إدارة عقار مَخْرَج (${selectedGov})، نحن مكتب عقار / مالك مباشر في (${currentDistrictLabel}) ونرغب بنشر عروضنا على الخريطة مجاناً 100% لمدة 3 أشهر بدون أي اشتراك مقدم.`;
 
   const freePartnerWaHref = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
     freePartnerWaText
@@ -521,10 +608,46 @@ export default function ExploreMapPage() {
     >
       <Navbar />
 
-      {/* شريط الفلترة والبحث السريع */}
+      {/* شريط الفلترة ومحول المحافظات الذكي */}
       <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-col gap-2 shrink-0 z-20">
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-0.5">
           <div className="flex items-center gap-1.5 shrink-0">
+            {/* محول المحافظات (البصرة مفعّلة + بقية العراق قائمة انتظار ذكية) */}
+            <select
+              aria-label="اختيار المحافظة"
+              value={selectedGov}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val.startsWith('waitlist:')) {
+                  setWaitlistModalGov(val.replace('waitlist:', ''));
+                } else {
+                  setSelectedGov(val);
+                  setDistrictFilter('all');
+                  setSelectedProp(null);
+                }
+              }}
+              className="px-2.5 py-2 rounded-xl text-xs font-black bg-emerald-600 text-white shadow outline-none cursor-pointer"
+            >
+              <optgroup label="✅ المحافظات المفعّلة الآن">
+                {activeGovs.map((g) => (
+                  <option key={g.key} value={g.key} className="bg-white text-slate-900 font-bold">
+                    📍 {g.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="🇮🇶 محافظات التوسع القادمة (قائمة الانتظار)">
+                {waitlistGovs.map((g) => (
+                  <option
+                    key={g.key}
+                    value={`waitlist:${g.label}`}
+                    className="bg-white text-slate-700 font-bold"
+                  >
+                    🔒 {g.label} (قريباً)
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+
             {[
               { id: 'all', label: `الكل (${listings.length})` },
               { id: 'sale', label: '🏠 بيع وأراضي' },
@@ -579,15 +702,17 @@ export default function ExploreMapPage() {
             }}
             className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-56"
           >
-            <option value="all">📍 كل أحياء ومجمعات البصرة</option>
+            <option value="all">📍 كل أحياء ومجمعات {selectedGov}</option>
 
-            <optgroup label="🏗️ المجمعات السكنية بالبصرة">
-              {groupedDistricts.complexes.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.count > 0 ? `${c.name} (${c.count})` : `${c.name} (اطلب مباشرة)`}
-                </option>
-              ))}
-            </optgroup>
+            {groupedDistricts.complexes.length > 0 && (
+              <optgroup label={`🏗️ المجمعات السكنية في ${selectedGov}`}>
+                {groupedDistricts.complexes.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.count > 0 ? `${c.name} (${c.count})` : `${c.name} (اطلب مباشرة)`}
+                  </option>
+                ))}
+              </optgroup>
+            )}
 
             <optgroup label="📍 الأحياء الصغيرة والمقاطعات (عروض متاحة)">
               {groupedDistricts.activeSubdistricts.map((d) => (
@@ -675,7 +800,7 @@ export default function ExploreMapPage() {
           <div className="p-3.5 sticky top-0 bg-white z-10 border-b border-slate-100 flex items-center justify-between gap-2">
             <div>
               <h1 className="text-base sm:text-lg font-black text-slate-900">
-                خريطة أحياء البصرة — لا للسعر عالخاص
+                خريطة أحياء {selectedGov} — لا للسعر عالخاص
               </h1>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 {loading
@@ -701,11 +826,11 @@ export default function ExploreMapPage() {
                 ✕
               </button>
               <div className="font-black text-emerald-900 mb-1">
-                🧭 شلون تشتري أو تستأجر عبر خريطة البصرة؟
+                🧭 شلون تشتري أو تستأجر عبر خريطة {selectedGov}؟
               </div>
               <div className="text-[11px] text-slate-700 space-y-0.5 font-semibold">
                 <div>1️⃣ اختر الحي الصغير أو المجمع السكني من القائمة (مثلاً حي بغداد، الأكوات، كوت الحجاج، النرجس).</div>
-                <div>2️⃣ اضغط على أي دبوس لتشوف السعر المعلن ونسّق المعاينة مباشرة عبر فريقنا بالبصرة.</div>
+                <div>2️⃣ اضغط على أي دبوس لتشوف السعر المعلن ونسّق المعاينة مباشرة عبر فريقنا الميداني.</div>
                 <div>3️⃣ ما لقيت طلبك؟ اضغط «اطلب عقارك الآن» وفريقنا الميداني يجيبلك العروض من مكاتب الحي.</div>
               </div>
             </div>
@@ -753,7 +878,7 @@ export default function ExploreMapPage() {
                 🏢 صاحب مكتب عقار أو مالك في ({currentDistrictLabel})؟
               </div>
               <div className="text-[10px] font-bold text-slate-600 mt-0.5">
-                النشر على خريطة البصرة مجاني 100% لمدة 3 أشهر — بدون أي اشتراك مقدم
+                النشر على الخريطة مجاني 100% لمدة 3 أشهر — بدون أي اشتراك مقدم
               </div>
             </div>
             <a
@@ -786,8 +911,8 @@ export default function ExploreMapPage() {
                 </p>
                 <p className="text-slate-600 font-semibold text-xs leading-relaxed">
                   {isComplexSearch
-                    ? 'دزّلنا مواصفات الوحدة وميزانيتك، وفريقنا الميداني بالبصرة يجيبلك أحدث عروض المجمع مباشرة.'
-                    : 'دزّلنا طلبك (مساحة + ميزانية)، ومدير عملياتنا بالبصرة يتواصل مباشرة مع مكاتب هذا الحي الصغير ويوفرلك الأنسب.'}
+                    ? 'دزّلنا مواصفات الوحدة وميزانيتك، وفريقنا الميداني يجيبلك أحدث عروض المجمع مباشرة.'
+                    : 'دزّلنا طلبك (مساحة + ميزانية)، ومدير عملياتنا الميداني يتواصل مباشرة مع مكاتب هذا الحي الصغير ويوفرلك الأنسب.'}
                 </p>
                 <div className="flex flex-col gap-2 pt-1">
                   <a
@@ -818,7 +943,7 @@ export default function ExploreMapPage() {
                     }}
                     className="bg-white border border-slate-300 text-slate-800 px-4 py-2 rounded-xl font-bold text-xs hover:bg-slate-100"
                   >
-                    عرض كل عقارات البصرة ({listings.length})
+                    عرض كل عقارات {selectedGov} ({listings.length})
                   </button>
                 </div>
               </div>
@@ -919,6 +1044,9 @@ export default function ExploreMapPage() {
             onSelect={handleSelectProperty}
             verifiedPhones={verifiedPhones}
             focusDistrict={focusDistrictForMap}
+            geoCoordsMap={govCoordsMap}
+            defaultCenter={govCenter}
+            governorateLabel={selectedGov}
           />
 
           {selectedProp && (
@@ -947,7 +1075,7 @@ export default function ExploreMapPage() {
               <div className="p-3.5 sm:p-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500">
-                    📍 البصرة — {selectedProp.district}
+                    📍 {selectedGov} — {selectedProp.district}
                   </span>
                   <span className="bg-emerald-600 text-white px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm">
                     {formatListingPrice(selectedProp)}
@@ -974,10 +1102,10 @@ export default function ExploreMapPage() {
                     : isOfficePartner
                     ? `✓ مكتب عقار موثّق — ${mp?.company_name}`
                     : isComp
-                    ? '🏗️ عرض مجمع سكني بالبصرة'
-                    : '📍 عرض على خريطة البصرة — تنسيق فوري';
+                    ? `🏗️ عرض مجمع سكني في ${selectedGov}`
+                    : `📍 عرض على خريطة ${selectedGov} — تنسيق فوري`;
 
-                  const waText = `السلام عليكم فريق عقار مَخْرَج بالبصرة، مهتم بهذا العرض على الخريطة: (${selectedProp.title}) في (${selectedProp.district}) بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]${
+                  const waText = `السلام عليكم فريق عقار مَخْرَج (${selectedGov})، مهتم بهذا العرض على الخريطة: (${selectedProp.title}) في (${selectedProp.district}) بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]${
                     mp?.company_name ? ` — (${mp.company_name})` : ''
                   }. أريد التأكد من توفره وترتيب المعاينة مع البائع أو استلام أقرب البدائل في (${selectedProp.district}).`;
 
@@ -1065,7 +1193,7 @@ export default function ExploreMapPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                        `السلام عليكم فريق عقار مَخْرَج بالبصرة، أرغب بـ (مراوس / مقايضة) عقار في منطقة (${selectedProp.district}) وأريد عرض تفاصيل عقاري والمطلوب.`
+                        `السلام عليكم فريق عقار مَخْرَج (${selectedGov})، أرغب بـ (مراوس / مقايضة) عقار في منطقة (${selectedProp.district}) وأريد عرض تفاصيل عقاري والمطلوب.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1092,7 +1220,7 @@ export default function ExploreMapPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                        `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن إيجار بديل مشابه في الحي الصغير (${selectedProp.district}) وأرجو تزويدي بالمتوفر.`
+                        `السلام عليكم فريق عقار مَخْرَج (${selectedGov})، أبحث عن إيجار بديل مشابه في الحي الصغير (${selectedProp.district}) وأرجو تزويدي بالمتوفر.`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1110,7 +1238,7 @@ export default function ExploreMapPage() {
                     </a>
                     <a
                       href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                        `السلام عليكم فريق عقار مَخْرَج (مخرج لوجستيك)، أرغب بطلب خدمة نقل أثاث وعفش في البصرة (منطقة ${selectedProp.district}).`
+                        `السلام عليكم فريق عقار مَخْرَج (مخرج لوجستيك)، أرغب بطلب خدمة نقل أثاث وعفش في ${selectedGov} (منطقة ${selectedProp.district}).`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1161,6 +1289,64 @@ export default function ExploreMapPage() {
           </button>
         </div>
       </div>
+
+      {/* نافذة قائمة الانتظار الذكية للمحافظات غير المفعّلة بعد (تمنع الخرائط الفارغة وتجمع الشركاء) */}
+      {waitlistModalGov && (
+        <div
+          className="fixed inset-0 z-[900] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setWaitlistModalGov(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-right"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-black bg-amber-100 text-amber-950 px-3 py-1 rounded-full">
+                🇮🇶 قريباً في {waitlistModalGov}
+              </span>
+              <button
+                type="button"
+                onClick={() => setWaitlistModalGov(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <h2 className="text-xl font-black text-slate-900 leading-snug">
+              الانطلاق القادم لخريطة «عقار مخرج» في ({waitlistModalGov})
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
+              لأننا نلتزم بأسعار معلنة حقيقية ومتابعة ميدانية فعلية، تعمل الخريطة الحية حالياً في
+              محافظة <strong>البصرة</strong> بالكامل، ونُجهّز شبكة المكاتب الشريكة في{' '}
+              <strong>({waitlistModalGov})</strong> قبل فتحها للجمهور.
+            </p>
+
+            <div className="space-y-2.5 pt-1">
+              <Link
+                href="/b2b"
+                onClick={() => setWaitlistModalGov(null)}
+                className="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow transition"
+              >
+                🏢 صاحب مكتب عقار أو مجمع في {waitlistModalGov}؟ احجز أولوية التأسيس مجاناً
+              </Link>
+              <a
+                href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+                  `السلام عليكم إدارة عقار مَخْرَج، أتواصل معكم من محافظة (${waitlistModalGov}) وأرغب بتسجيل مكتبنا / طلبي ضمن قائمة أولوية الانطلاق في (${waitlistModalGov}).`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  trackMetaEvent('Lead', { source: 'explore_waitlist_gov_wa', district: waitlistModalGov })
+                }
+                className="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-3 px-4 rounded-2xl text-xs sm:text-sm transition"
+              >
+                💬 سجّل عبر الواتساب لأولوية الإطلاق في ({waitlistModalGov})
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
