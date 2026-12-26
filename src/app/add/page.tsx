@@ -220,6 +220,8 @@ export default function AddPropertyPage() {
   const [title, setTitle] = useState('');
   const [listingType, setListingType] = useState<'rent' | 'sale' | 'exit' | 'swap'>('sale');
   const [district, setDistrict] = useState('القبلة - حي بغداد');
+  const [nearestLandmark, setNearestLandmark] = useState('');
+  const [confirmPropertyLocation, setConfirmPropertyLocation] = useState(false);
 
   const [propertyCategory, setPropertyCategory] = useState('بيت / دار سكن');
   const [condition, setCondition] = useState<'skeleton' | 'old' | 'normal' | 'finished' | 'vip'>('finished');
@@ -238,9 +240,17 @@ export default function AddPropertyPage() {
 
   const nextStep = () => {
     setFormError('');
-    if (step === 1 && !title.trim()) {
-      setFormError('يرجى كتابة عنوان واضح لعقارك أولاً.');
-      return;
+    if (step === 1) {
+      if (!title.trim()) {
+        setFormError('يرجى كتابة عنوان واضح لعقارك أولاً.');
+        return;
+      }
+      if (!confirmPropertyLocation) {
+        setFormError(
+          'تنبيه إلزامي: يرجى التأشير على مربع التأكيد بأن المنطقة المختارة هي موقع القطعة أو الدار المعروضة نفسها، وليس موقع سكنك الحالي.'
+        );
+        return;
+      }
     }
     if (step === 3 && (!price || Number(price) <= 0)) {
       setFormError('يرجى إدخال السعر المطلوب بشكل واضح (ممنوع السعر عالخاص).');
@@ -252,6 +262,11 @@ export default function AddPropertyPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (!confirmPropertyLocation) {
+      setStep(1);
+      setFormError('يرجى تأكيد أن الموقع المحدد هو موقع العقار/القطعة الفعلي وليس موقعك الشخصي.');
+      return;
+    }
     if (!ownerPhone.trim() || ownerPhone.replace(/\D/g, '').length < 9) {
       setFormError('يرجى إدخال رقم واتساب عراقي صحيح حتى ينسّق وياك فريقنا الميداني المشترين الجادين.');
       return;
@@ -281,7 +296,11 @@ export default function AddPropertyPage() {
     const lat = baseLat + (Math.random() - 0.5) * 0.004;
     const lng = baseLng + (Math.random() - 0.5) * 0.004;
 
-    const cleanDesc = [description.trim(), `صفة المُعلن: ${advertiserRole}`]
+    const cleanDesc = [
+      description.trim(),
+      nearestLandmark.trim() ? `أقرب نقطة دالة للعقار: ${nearestLandmark.trim()}` : '',
+      `صفة المُعلن: ${advertiserRole}`,
+    ]
       .filter(Boolean)
       .join(' | ');
 
@@ -290,6 +309,7 @@ export default function AddPropertyPage() {
         title: title.trim(),
         description: cleanDesc || null,
         city: 'البصرة',
+        governorate: 'البصرة',
         district,
         listing_type: listingType,
         property_category: propertyCategory,
@@ -311,8 +331,8 @@ export default function AddPropertyPage() {
     if (!error) {
       await notifyLead({
         category: `🏠 عرض جديد (${advertiserRole}) على خريطة البصرة`,
-        summary: `${title.trim()} | الحي: ${district} | ${listingType} | السعر: ${price} ${currency}`,
-        extra: `الصفة: ${advertiserRole} | النوع: ${propertyCategory} | الحالة: ${condition} | المساحة: ${areaSqm}م²`,
+        summary: `${title.trim()} | موقع العقار الفعلي: ${district} | ${listingType} | السعر: ${price} ${currency}`,
+        extra: `الصفة: ${advertiserRole} | أقرب نقطة دالة: ${nearestLandmark.trim() || 'غير محددة'} | النوع: ${propertyCategory} | المساحة: ${areaSqm}م²`,
         phone: ownerPhone.trim(),
       });
     }
@@ -326,11 +346,13 @@ export default function AddPropertyPage() {
   };
 
   const waMatchUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    `السلام عليكم فريق عقار مخرج بالبصرة، نشرت للتو عرضي (${advertiserRole}): ${title} في (${district}) بسعر ${price} ${currency === 'USD' ? 'دولار' : listingType === 'rent' ? 'دينار/شهر' : 'مليون د.ع'}. أرجو ربطه بأي مشترين جادين متوفرين حالياً في (${district}) وسأرسل لكم باقي الصور أو الموقع.`
+    `السلام عليكم فريق عقار مخرج بالبصرة، نشرت للتو عرضي (${advertiserRole}): ${title} وموقع العقار الفعلي في (${district})${
+      nearestLandmark.trim() ? ` قرب (${nearestLandmark.trim()})` : ''
+    } بسعر ${price} ${currency === 'USD' ? 'دولار' : listingType === 'rent' ? 'دينار/شهر' : 'مليون د.ع'}. أرجو ربطه بأي مشترين جادين متوفرين حالياً.`
   )}`;
 
   const waQuickAddUrl = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-    'السلام عليكم عقار مخرج بالبصرة، أريد أنشر عقاري مجاناً (3 أشهر بدون رسوم) على خريطة أحياء البصرة وراح أدزلكم الصور والتفاصيل واسم الحي الصغير هنا:'
+    'السلام عليكم عقار مخرج بالبصرة، أريد أنشر عقاري مجاناً (3 أشهر بدون رسوم) على خريطة أحياء البصرة، وسأرسل لكم اسم الحي الصغير وموقع القطعة/الدار الفعلي مع الصور:'
   )}`;
 
   return (
@@ -354,7 +376,7 @@ export default function AddPropertyPage() {
           {!isSuccess && (
             <div className="mb-6 sm:mb-8">
               <div className="grid grid-cols-4 text-center text-[11px] sm:text-xs font-extrabold text-slate-400 mb-2">
-                <span className={step >= 1 ? 'text-emerald-600' : ''}>1. الأساسيات</span>
+                <span className={step >= 1 ? 'text-emerald-600' : ''}>1. موقع العقار</span>
                 <span className={step >= 2 ? 'text-emerald-600' : ''}>2. التفاصيل</span>
                 <span className={step >= 3 ? 'text-emerald-600' : ''}>3. السعر والصورة</span>
                 <span className={step >= 4 ? 'text-emerald-600' : ''}>4. النشر</span>
@@ -389,8 +411,8 @@ export default function AddPropertyPage() {
                   <span>🎯</span> الخطوة الأسرع لإغلاق الصفقة (مجاناً):
                 </div>
                 <p className="text-xs text-slate-700 font-semibold leading-relaxed">
-                  أرسل باقي الصور أو موقع العقار التقريبي عبر واتساب البصرة الآن حتى يقوم مدير
-                  عملياتنا الميداني بمطابقة عقارك فوراً مع طلبات المشترين المفتوحة في{' '}
+                  أرسل باقي الصور أو موقع <strong>القطعة/الدار نفسها</strong> عبر واتساب البصرة الآن
+                  حتى يقوم مدير عملياتنا الميداني بمطابقة عقارك فوراً مع طلبات المشترين المفتوحة في{' '}
                   <strong>({district})</strong>.
                 </p>
                 <a
@@ -474,25 +496,72 @@ export default function AddPropertyPage() {
                       <option value="swap">🔄 للبيع أو المراوس (المقايضة)</option>
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                      الحي الصغير أو المجمع السكني في البصرة
+
+                  {/* تنبيه إلزامي مهم: تثبيت موقع العقار الفعلي لا موقع سكن البائع */}
+                  <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-start gap-2 text-amber-950">
+                      <span className="text-lg shrink-0">📍</span>
+                      <div className="text-xs leading-relaxed">
+                        <div className="font-black text-sm mb-0.5">
+                          تنبيه مهم قبل تثبيت الموقع على الخريطة:
+                        </div>
+                        <p className="font-semibold">
+                          يرجى اختيار <strong>موقع القطعة أو الدار المعروضة للبيع/الإيجار نفسها</strong>،{' '}
+                          <span className="underline">وليس موقع سكنك الحالي أو المكان الذي تجلس فيه الآن</span> — حتى يظهر دبوس عقارك في مكانه الصحيح أمام المشترين.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-800 mb-1.5">
+                        الحي الصغير أو المجمع الذي يقع فيه العقار فعلياً
+                      </label>
+                      <select
+                        value={district}
+                        onChange={(e) => setDistrict(e.target.value)}
+                        className="w-full p-3.5 rounded-xl bg-white border border-amber-300 font-bold text-base outline-none focus:border-emerald-600"
+                      >
+                        {ADD_DISTRICT_GROUPS.map((grp) => (
+                          <optgroup key={grp.label} label={grp.label}>
+                            {grp.items.map((areaName) => (
+                              <option key={areaName} value={areaName}>
+                                {areaName}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-800 mb-1.5">
+                        أقرب نقطة دالة لموقع العقار / القطعة (اختياري)
+                      </label>
+                      <input
+                        type="text"
+                        value={nearestLandmark}
+                        onChange={(e) => setNearestLandmark(e.target.value)}
+                        placeholder="مثال: قرب مدرسة كذا، أو مقابل مجمع السندباد، أو شارع 30..."
+                        className="w-full p-3 rounded-xl bg-white border border-amber-200 font-semibold text-sm outline-none focus:border-emerald-600"
+                      />
+                    </div>
+
+                    <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={confirmPropertyLocation}
+                        onChange={(e) => {
+                          setConfirmPropertyLocation(e.target.checked);
+                          if (e.target.checked) setFormError('');
+                        }}
+                        className="mt-0.5 w-5 h-5 accent-emerald-600 shrink-0"
+                      />
+                      <span className="text-xs font-black text-slate-900 leading-snug">
+                        أؤكد أن الحي المختار أعلاه هو{' '}
+                        <span className="text-emerald-700">موقع القطعة أو الدار المعروضة نفسها</span>{' '}
+                        وليس موقعي الشخصي أو مكان تواجدي الحالي.
+                      </span>
                     </label>
-                    <select
-                      value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
-                    >
-                      {ADD_DISTRICT_GROUPS.map((grp) => (
-                        <optgroup key={grp.label} label={grp.label}>
-                          {grp.items.map((areaName) => (
-                            <option key={areaName} value={areaName}>
-                              {areaName}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
                   </div>
 
                   <a
