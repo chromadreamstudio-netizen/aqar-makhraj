@@ -6,34 +6,33 @@ import { useState } from 'react';
 
 const PRIMARY_LINKS = [
   { href: '/explore', label: 'خريطة البصرة' },
-  { href: '/services', label: 'بناء ومقاولات' },
-  { href: '/services/snagging', label: 'الفحص الهندسي' },
-  { href: '/verify', label: 'شبكة الثقة' },
+  { href: '/services', label: 'حاسبة البناء والمقاولات' },
   { href: '/ai-advisor', label: 'مؤشر الأسعار' },
-  { href: '/pricing', label: 'الباقات' },
+  { href: '/verify', label: 'شبكة الثقة' },
 ];
 
 const MARKET_GAPS_LINKS = [
   {
-    href: '/group-buying',
-    label: 'أفواج الشراء الجماعي',
-    sub: 'خصم 12% - 15% من المطورين',
-    badge: 'جديد',
-  },
-  {
     href: '/opportunities',
     label: 'فرص التنازل والأقساط',
-    sub: 'عقارات أقل من سعر السوق',
+    sub: 'شقق وبيوت بأسعار أقل من السوق',
   },
   {
     href: '/swap',
     label: 'المراوس الذكي السري',
-    sub: 'بدّل عقارك بدون كشف رقمك',
+    sub: 'بدّل عقارك داخل البصرة بخصوصية',
+  },
+  {
+    href: '/group-buying',
+    label: 'الشراء الجماعي للمجمعات',
+    sub: 'تفاوض جماعي مع المطورين بالبصرة',
+    badge: 'جديد',
   },
   {
     href: '/b2b',
-    label: 'بوابة الشركات والمطورين B2B',
-    sub: 'سكن الشركات وشراكات البصرة والفاو',
+    label: 'للمكاتب والمجمعات السكنية',
+    sub: 'نشر مجاني 3 أشهر على خريطة البصرة',
+    badge: 'مجاناً',
   },
 ];
 
@@ -67,7 +66,7 @@ export default function Navbar() {
                 عقار <span className="text-emerald-600">مخرج</span>
               </div>
               <div className="text-[10px] sm:text-[11px] font-bold text-slate-500 truncate">
-                المرجع الجريء لعقار البصرة والعراق
+                خريطة أحياء البصرة وحاسبة البناء
               </div>
             </div>
           </Link>
@@ -80,11 +79,9 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-2.5 py-2 rounded-xl text-sm font-extrabold transition whitespace-nowrap ${
+                  className={`px-3 py-2 rounded-xl text-sm font-extrabold transition whitespace-nowrap ${
                     active
                       ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                      : item.href === '/services/snagging'
-                      ? 'text-amber-800 bg-amber-50/70 hover:bg-amber-100'
                       : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                   }`}
                 >
@@ -93,7 +90,7 @@ export default function Navbar() {
               );
             })}
 
-            {/* DESKTOP DROPDOWN FOR MARKET GAPS */}
+            {/* DESKTOP DROPDOWN */}
             <div
               className="relative"
               onMouseEnter={() => setGapsOpen(true)}
@@ -102,13 +99,13 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={() => setGapsOpen((prev) => !prev)}
-                className={`px-2.5 py-2 rounded-xl text-sm font-extrabold transition whitespace-nowrap inline-flex items-center gap-1 ${
+                className={`px-3 py-2 rounded-xl text-sm font-extrabold transition whitespace-nowrap inline-flex items-center gap-1 ${
                   isGapActive
                     ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                     : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                 }`}
               >
-                <span>فرص وثغرات</span>
+                <span>خدمات إضافية</span>
                 <svg
                   className={`w-4 h-4 transition-transform ${gapsOpen ? 'rotate-180' : ''}`}
                   fill="none"
@@ -139,7 +136,7 @@ export default function Navbar() {
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-extrabold text-sm">{item.label}</span>
                             {item.badge && (
-                              <span className="text-[10px] font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
+                              <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
                                 {item.badge}
                               </span>
                             )}
@@ -187,14 +184,13 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* MOBILE MENU - CLEAN GROUPED UX */}
+      {/* MOBILE MENU */}
       {open && (
         <div className="lg:hidden bg-white border-t border-slate-200 shadow-2xl max-h-[82vh] overflow-y-auto">
           <div className="px-4 py-4 space-y-5">
-            {/* GROUP 1: CORE SERVICES (2-COL QUICK GRID) */}
             <div>
               <div className="text-[11px] font-black text-slate-400 mb-2 px-1">
-                الخدمات الأساسية والأدوات
+                الخدمات الأساسية
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {PRIMARY_LINKS.map((item) => {
@@ -207,8 +203,6 @@ export default function Navbar() {
                       className={`px-3 py-3 rounded-2xl font-extrabold text-xs text-center border transition ${
                         active
                           ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                          : item.href === '/services/snagging'
-                          ? 'bg-amber-50 text-amber-900 border-amber-200'
                           : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -219,10 +213,9 @@ export default function Navbar() {
               </div>
             </div>
 
-            {/* GROUP 2: MARKET GAPS & EXCLUSIVE OPPORTUNITIES */}
             <div>
               <div className="text-[11px] font-black text-slate-400 mb-2 px-1">
-                فرص وثغرات سوق البصرة
+                خدمات إضافية بالبصرة
               </div>
               <div className="space-y-2">
                 {MARKET_GAPS_LINKS.map((item) => {
@@ -241,7 +234,7 @@ export default function Navbar() {
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-black text-sm">{item.label}</span>
                         {item.badge && (
-                          <span className="text-[10px] font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
                             {item.badge}
                           </span>
                         )}
@@ -255,13 +248,12 @@ export default function Navbar() {
               </div>
             </div>
 
-            {/* CTA */}
             <Link
               href="/add"
               onClick={() => setOpen(false)}
               className="block text-center bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3.5 rounded-2xl font-black text-sm shadow-md"
             >
-              + اعرض عقارك أو شقتك مجاناً
+              + اعرض عقارك أو شقتك مجاناً (3 أشهر)
             </Link>
           </div>
         </div>

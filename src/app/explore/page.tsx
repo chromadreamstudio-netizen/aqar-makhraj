@@ -18,18 +18,6 @@ function formatListingPrice(item: Pick<MarketListing, 'price' | 'currency' | 'pr
   return item.price_period === 'monthly' ? `${label} / شهر` : label;
 }
 
-function buildSnaggingHref(item: MarketListing): string {
-  const params = new URLSearchParams();
-  params.set('listing_id', item.id);
-  params.set('title', item.title);
-  if (item.district) params.set('district', item.district);
-  if (item.city) params.set('city', item.city);
-  if (item.area_sqm) params.set('area', String(item.area_sqm));
-  if (item.property_category) params.set('type', item.property_category);
-  params.set('source', '/explore');
-  return `/services/snagging?${params.toString()}#booking-form`;
-}
-
 function isLandListing(item: MarketListing): boolean {
   const hay = `${item.title || ''} ${item.property_category || ''}`;
   return /أرض|ارض|قطعة|قطعه|عرصة|عرصه|اراضي|أراضي/.test(hay);
@@ -49,7 +37,7 @@ const BasraLeafletMap = dynamic(() => import('../../components/BasraLeafletMap')
   ssr: false,
   loading: () => (
     <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-600 font-bold text-sm">
-      جاري تحميل خريطة شوارع البصرة التفاعلية...
+      جاري تحميل خريطة أحياء ومجمعات البصرة...
     </div>
   ),
 });
@@ -63,6 +51,67 @@ const TYPE_LABELS: Record<string, string> = {
 
 const NON_BASRA_RE =
   /أربيل|اربيل|كوردستان|كردستان|العرصات|الجادرية|الجادريه|المنصور|الكرادة|الكراده|السيدية|سيديه|السليمانية|الموصل|النجف|كربلاء/;
+
+const KEY_BASRA_COMPLEXES = [
+  'مجمع الأمل السكني',
+  'مجمع النرجس السكني',
+  'مجمع السندباد السكني',
+  'مجمع الجوهرة السكني',
+  'مجمع الرفاه السكني',
+  'مجمع الفرح السكني',
+  'مجمع شط العرب السكني',
+  'مجمع ضفاف البصرة',
+  'مجمع عين البصرة',
+  'مجمع أفق البصرة',
+  'مجمع الفردوس السكني',
+  'مجمع بوابة البصرة',
+  'مجمع النخيل السكني',
+];
+
+const KEY_BASRA_SUBDISTRICTS = [
+  'شط العرب - الأكوات الثالثة',
+  'شط العرب - الأكوات الثانية',
+  'شط العرب - الأكوات الأولى',
+  'شط العرب - حي الموظفين',
+  'شط العرب - الفيحاء',
+  'شط العرب - باب الهوى',
+  'شط العرب - الصالحية',
+  'شط العرب - العجيراوية الشمالية',
+  'شط العرب - مقاطعة الأساتذة',
+  'شط العرب - حي النور',
+  'التنومة',
+  'الجزائر',
+  'الطويسة',
+  'الحكيمية',
+  'دور الضباط',
+  'بريهة',
+  'الجمعيات',
+  'البراضعية',
+  'الجبيلة',
+  'الجنينة',
+  'المشراق',
+  'التحسينية',
+  'العباسية',
+  'الأندلس',
+  'القبلة - حي بغداد',
+  'الطوبة والنخيلة',
+  'حي المهندسين',
+  'حي الخضراء',
+  'حي الحسين',
+  'حي الجامعة',
+  'أبو الخصيب - كوت الحجاج',
+  'أبو الخصيب - حمدان',
+  'أبو الخصيب - مهيجران',
+  'أبو الخصيب - نهر خوز',
+  'أبو الخصيب - الفيروزية',
+  'أبو الخصيب - السيمر',
+  'الزبير - المربد القديم',
+  'الزبير - المربد الجديد',
+  'الزبير - الدريهمية',
+  'الفنجانية (المعقل)',
+  'الأبلّة',
+  'النجيبية',
+];
 
 function toComparableIqd(item: Pick<MarketListing, 'price' | 'currency'>) {
   const n = Number(item.price || 0);
@@ -90,18 +139,10 @@ interface VerifiedPartner {
 
 const ADMIN_TAIL = ADMIN_WHATSAPP.replace(/\D/g, '').slice(-10);
 const COMPOUND_RE =
-  /مجمع|مدينة\s+.*السكن|الأندلس|الاندلس|شط العرب السكن|بوابة البصرة|أبراج|ابراج|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|نخيل البصرة/;
+  /مجمع|مدينة\s+.*السكن|الأندلس|الاندلس|شط العرب السكن|بوابة البصرة|أبراج|ابراج|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|الجوهره|السندباد|ضفاف البصرة|أفق البصرة|افق البصرة|الفردوس|نخيل البصرة/;
 
 function normTail(p?: string | null) {
   return String(p || '').replace(/\D/g, '').slice(-10);
-}
-
-function toWaIntl(p?: string | null) {
-  const d = String(p || '').replace(/\D/g, '');
-  if (!d) return ADMIN_WHATSAPP;
-  if (d.startsWith('964')) return d;
-  if (d.startsWith('0')) return `964${d.slice(1)}`;
-  return d.length === 10 ? `964${d}` : d;
 }
 
 function logMapClick(payload: {
@@ -314,8 +355,35 @@ export default function ExploreMapPage() {
     [findPartnerForListing]
   );
 
-  const availableDistricts = useMemo(() => {
-    return Array.from(new Set(listings.map((x) => x.district).filter(Boolean))).sort();
+  // تقسيم القائمة الجغرافية إلى: مجمعات سكنية + أحياء صغيرة بها عروض + أحياء إضافية للطلب المباشر
+  const groupedDistricts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const x of listings) {
+      const d = (x.district || '').trim();
+      if (d) counts.set(d, (counts.get(d) || 0) + 1);
+    }
+
+    const complexSet = new Set<string>(KEY_BASRA_COMPLEXES);
+    for (const d of counts.keys()) {
+      if (d.startsWith('مجمع') || COMPOUND_RE.test(d)) {
+        complexSet.add(d);
+      }
+    }
+    const complexes = Array.from(complexSet)
+      .map((name) => ({ name, count: counts.get(name) || 0 }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
+
+    const activeSubdistricts = Array.from(counts.entries())
+      .filter(([name]) => !complexSet.has(name))
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ar'));
+
+    const activeNames = new Set(activeSubdistricts.map((x) => x.name));
+    const requestableSubdistricts = KEY_BASRA_SUBDISTRICTS.filter(
+      (name) => !complexSet.has(name) && !activeNames.has(name)
+    );
+
+    return { complexes, activeSubdistricts, requestableSubdistricts };
   }, [listings]);
 
   const filtered = useMemo(() => {
@@ -339,17 +407,6 @@ export default function ExploreMapPage() {
     () => partners.map((p) => normTail(p.phone_number)).filter(Boolean),
     [partners]
   );
-
-  const districtVerifiedOffices = useMemo(() => {
-    const offices = partners.filter((p) => p.partner_tier !== 'developer');
-    if (districtFilter === 'all') return offices.slice(0, 2);
-    return offices
-      .filter(
-        (p) =>
-          (p.district || '').includes(districtFilter) || districtFilter.includes(p.district || '')
-      )
-      .slice(0, 2);
-  }, [partners, districtFilter]);
 
   const sortedFiltered = useMemo(() => {
     if (sortBy !== 'default') {
@@ -384,22 +441,32 @@ export default function ExploreMapPage() {
   }, []);
 
   const currentDistrictLabel = districtFilter !== 'all' ? districtFilter : 'أحياء البصرة';
-  const remainingOfficeSeats = Math.max(0, 2 - districtVerifiedOffices.length);
+  const isComplexSearch =
+    filterType === 'compound' ||
+    (districtFilter !== 'all' && (districtFilter.startsWith('مجمع') || COMPOUND_RE.test(districtFilter)));
 
-  const vipDirectWaHref =
-    'https://wa.me/' +
-    ADMIN_WHATSAPP +
-    '?text=' +
-    encodeURIComponent(
-      `السلام عليكم فريق عقار مَخْرَج، أنا مالك مباشر وأرغب بتثبيت عقاري بدبوس ذهبي VIP على خريطة البصرة (${
-        districtFilter !== 'all' ? districtFilter : 'البصرة'
-      }) بـ 25 ألف دينار لمدة 14 يوماً عبر سوبر كي.`
-    );
+  // الحالة 2 و 3: طلب عقار خاص بالحي الصغير أو داخل مجمع سكني -> يُحوَّل فوراً لجروب أبو كرم
+  const customRequestWaText = isComplexSearch
+    ? `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن عقار (شراء كاش/أقساط أو إيجار) داخل (${
+        districtFilter !== 'all' ? districtFilter : 'مجمع سكني بالبصرة'
+      })${searchQuery.trim() ? ` — تفاصيل إضافية: ${searchQuery.trim()}` : ''}. أرجو تزويدي بأفضل العروض المتوفرة حالياً.`
+    : `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن عقار في الحي الصغير (${currentDistrictLabel}) ولم أجد طلبي المناسب على الخريطة حالياً${
+        searchQuery.trim() ? ` (${searchQuery.trim()})` : ''
+      }. أرجو من فريقكم بالبصرة البحث لي عند مكاتب (${currentDistrictLabel}) وتزويدي بأقرب العروض.`;
 
-  const b2bHeaderWaText =
+  const customRequestWaHref = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+    customRequestWaText
+  )}`;
+
+  // الحالة 4: النشر المجاني لمدة 3 أشهر للمكاتب والمجمعات والملاك
+  const freePartnerWaText =
     filterType === 'compound'
-      ? 'السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن إدارة مبيعات مجمع سكني ونرغب بتثبيت دبوس مشروعنا على خريطة البصرة بنظام التجربة المجانية 7 أيام و0% عمولة بيع.'
-      : `السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن مكتب عقار في (${currentDistrictLabel}) ونرغب بحجز مقعد المكتب المعتمد على خريطة البصرة بنظام التجربة المجانية 7 أيام و0% عمولة بيع.`;
+      ? 'السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن إدارة مبيعات مجمع سكني ونرغب بإضافة مشروعنا على خريطة أحياء البصرة مجاناً لمدة 3 أشهر بدون أي رسوم مقدمة.'
+      : `السلام عليكم إدارة عقار مَخْرَج بالبصرة، نحن مكتب عقار / مالك مباشر في (${currentDistrictLabel}) ونرغب بنشر عروضنا على خريطة البصرة مجاناً 100% لمدة 3 أشهر بدون أي اشتراك مقدم.`;
+
+  const freePartnerWaHref = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+    freePartnerWaText
+  )}`;
 
   const selectedImages = useMemo(
     () => (selectedProp ? getListingImages(selectedProp) : [FALLBACK_IMG]),
@@ -443,22 +510,22 @@ export default function ExploreMapPage() {
           </div>
 
           <a
-            href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(b2bHeaderWaText)}`}
+            href={freePartnerWaHref}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => {
-              trackMetaEvent('Lead', { source: 'explore_b2b_office_cta' });
+              trackMetaEvent('Lead', { source: 'explore_free_3m_partner_cta' });
               logMapClick({
                 district: districtFilter === 'all' ? 'البصرة' : districtFilter,
-                listing_type: filterType === 'compound' ? 'developer' : 'b2b',
-                click_type: 'b2b_slot_cta',
+                listing_type: filterType === 'compound' ? 'developer' : 'office_free_3m',
+                click_type: 'free_3m_partner_cta',
               });
             }}
-            className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-extrabold bg-amber-100 text-amber-950 border border-amber-300 px-3 py-2 rounded-xl hover:bg-amber-200 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-extrabold bg-emerald-50 text-emerald-900 border border-emerald-300 px-3 py-2 rounded-xl hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
           >
             {filterType === 'compound'
-              ? '🏗️ لإدارات المجمعات: ثبّت مشروعك'
-              : '🏢 لمكاتب العقار والمجمعات: احجز منطقتك'}
+              ? '🏗️ لإدارات المجمعات: انشر مجاناً 3 أشهر'
+              : '🏢 للمكاتب والملاك: انشر مجاناً 3 أشهر'}
           </a>
         </div>
 
@@ -469,21 +536,42 @@ export default function ExploreMapPage() {
               setDistrictFilter(e.target.value);
               setSelectedProp(null);
             }}
-            className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-48"
+            className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-56"
           >
-            <option value="all">📍 كل مناطق البصرة</option>
-            {availableDistricts.map((dist) => (
-              <option key={dist} value={dist}>
-                {dist}
-              </option>
-            ))}
+            <option value="all">📍 كل أحياء ومجمعات البصرة</option>
+
+            <optgroup label="🏗️ المجمعات السكنية بالبصرة">
+              {groupedDistricts.complexes.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.count > 0 ? `${c.name} (${c.count})` : `${c.name} (اطلب مباشرة)`}
+                </option>
+              ))}
+            </optgroup>
+
+            <optgroup label="📍 الأحياء الصغيرة والمقاطعات (عروض متاحة)">
+              {groupedDistricts.activeSubdistricts.map((d) => (
+                <option key={d.name} value={d.name}>
+                  {d.name} ({d.count})
+                </option>
+              ))}
+            </optgroup>
+
+            {groupedDistricts.requestableSubdistricts.length > 0 && (
+              <optgroup label="🔍 أحياء صغيرة أخرى (اطلب عقارك فيها مباشرة)">
+                {groupedDistricts.requestableSubdistricts.map((name) => (
+                  <option key={name} value={name}>
+                    {name} (طلب مباشر)
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
 
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث بالمنطقة أو نوع العقار..."
+            placeholder="ابحث بالحي الصغير (الأكوات، كوت الحجاج، حي بغداد...)"
             className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:flex-1 sm:max-w-xs"
           />
 
@@ -492,7 +580,7 @@ export default function ExploreMapPage() {
             onChange={(e) => setSortBy(e.target.value as 'default' | 'price_asc' | 'price_desc')}
             className="col-span-2 sm:col-span-1 p-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-xs text-slate-800 outline-none focus:border-emerald-600 sm:w-40"
           >
-            <option value="default">✨ الأحدث والمميز</option>
+            <option value="default">✨ الأحدث والموثّق</option>
             <option value="price_asc">⬇️ الأرخص أولاً</option>
             <option value="price_desc">⬆️ الأعلى سعراً</option>
           </select>
@@ -502,13 +590,10 @@ export default function ExploreMapPage() {
               <span className="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block" /> بيع وأراضي
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-violet-600 inline-block" /> مجمعات
+              <span className="w-2.5 h-2.5 rounded-full bg-violet-600 inline-block" /> مجمعات سكنية
             </span>
             <span className="flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block" /> إيجار
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> VIP مميز
             </span>
           </div>
         </div>
@@ -525,29 +610,20 @@ export default function ExploreMapPage() {
           <div className="p-3.5 sticky top-0 bg-white z-10 border-b border-slate-100 flex items-center justify-between gap-2">
             <div>
               <h1 className="text-base sm:text-lg font-black text-slate-900">
-                خريطة كل شبر بالبصرة — لا للسعر عالخاص
+                خريطة أحياء البصرة — لا للسعر عالخاص
               </h1>
               <p className="text-xs text-slate-500 font-semibold mt-0.5">
                 {loading
                   ? 'جاري تحميل العروض...'
-                  : `${filtered.length} عقار متاح الآن بأسعار واضحة ومعلنة`}
+                  : `${filtered.length} عقار متاح في ${currentDistrictLabel} بأسعار واضحة`}
               </p>
             </div>
-            <a
-              href={vipDirectWaHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                logMapClick({
-                  district: districtFilter === 'all' ? 'البصرة' : districtFilter,
-                  listing_type: 'vip',
-                  click_type: 'vip_owner_cta',
-                })
-              }
-              className="sm:hidden text-[11px] font-black bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-1.5 rounded-lg shrink-0"
+            <Link
+              href="/add"
+              className="sm:hidden text-[11px] font-black bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg shrink-0"
             >
-              ★ أضف عقارك VIP
-            </a>
+              + اعرض مجاناً
+            </Link>
           </div>
 
           {showGuide && (
@@ -560,111 +636,126 @@ export default function ExploreMapPage() {
                 ✕
               </button>
               <div className="font-black text-emerald-900 mb-1">
-                🧭 شلون تستخدم خريطة البصرة بـ 3 خطوات؟
+                🧭 شلون تشتري أو تستأجر عبر خريطة البصرة؟
               </div>
               <div className="text-[11px] text-slate-700 space-y-0.5 font-semibold">
-                <div>1️⃣ اختر منطقتك (التنومة، القبلة، الجزائر، أبو الخصيب...) وحدد بيع لو مجمعات.</div>
-                <div>2️⃣ اضغط على أي دبوس لتشوف السعر المعلن وتفاصيل العقار.</div>
-                <div>3️⃣ تواصل مباشرة مع المكتب أو المالك، واطلب فحصاً هندسياً قبل العربون.</div>
+                <div>1️⃣ اختر الحي الصغير أو المجمع السكني من القائمة (مثلاً الأكوات، كوت الحجاج، النرجس).</div>
+                <div>2️⃣ اضغط على أي دبوس لتشوف السعر المعلن ونسّق المعاينة مباشرة عبر فريقنا بالبصرة.</div>
+                <div>3️⃣ ما لقيت طلبك؟ اضغط «اطلب عقارك الآن» وفريقنا الميداني يجيبلك العروض من مكاتب الحي.</div>
               </div>
             </div>
           )}
 
-          {/* طبقة الشركاء المعتمدين (حتى مقعدين للحي) + إظهار المقعد الشاغر تلقائياً */}
-          <div className="mx-3 mt-2.5 space-y-2">
-            {districtVerifiedOffices.map((partner) => (
-              <div
-                key={partner.id}
-                className="p-3 rounded-2xl bg-slate-900 text-white border border-amber-400/50 flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <div className="text-[10px] font-black text-amber-300">
-                    ✓ {partner.badge_label || 'مكتب معتمد'}{' '}
-                    {districtFilter !== 'all' ? `— ${districtFilter}` : `— ${partner.district || 'البصرة'}`}
-                  </div>
-                  <div className="text-xs font-black truncate mt-0.5">{partner.company_name}</div>
-                </div>
-                <a
-                  href={`https://wa.me/${toWaIntl(partner.phone_number)}?text=${encodeURIComponent(
-                    `السلام عليكم ${partner.company_name}، وصلتكم عبر مقعدكم المعتمد على خريطة عقار مَخْرَج بالبصرة وأبحث عن عقار في ${
-                      districtFilter !== 'all' ? districtFilter : partner.district || 'البصرة'
-                    }.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    trackMetaEvent('Contact', {
-                      source: 'district_premier_partner',
-                      district: districtFilter,
-                    });
-                    logMapClick({
-                      district: districtFilter === 'all' ? partner.district || 'البصرة' : districtFilter,
-                      listing_type: filterType,
-                      click_type: 'district_partner_direct',
-                      partner_id: partner.id,
-                    });
-                  }}
-                  className="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] px-3 py-2 rounded-xl"
-                >
-                  تواصل مباشر
-                </a>
+          {/* بطاقة الحالة 2 و 3: اطلب عقارك بالحي الصغير أو المجمع السكني */}
+          <div className="mx-3 mt-2.5 p-3 rounded-2xl bg-slate-900 text-white border border-emerald-500/40 flex items-center justify-between gap-2.5 shadow-sm">
+            <div className="min-w-0">
+              <div className="text-[11px] font-black text-emerald-300">
+                {isComplexSearch
+                  ? `🏗️ تبحث عن وحدة داخل (${currentDistrictLabel})؟`
+                  : `🎯 ما لقيت طلبك في (${currentDistrictLabel})؟`}
               </div>
-            ))}
+              <div className="text-[10px] font-semibold text-slate-300 mt-0.5 leading-snug">
+                {isComplexSearch
+                  ? 'نرتبلك أفضل عروض الكاش والأقساط والإيجار بالمجمع مباشرة'
+                  : 'فريقنا الميداني يتواصل مع مكاتب الحي الصغير ويجيبلك الأنسب'}
+              </div>
+            </div>
+            <a
+              href={customRequestWaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                trackMetaEvent('Lead', {
+                  source: isComplexSearch ? 'explore_complex_request' : 'explore_subdistrict_request',
+                  district: currentDistrictLabel,
+                });
+                logMapClick({
+                  district: currentDistrictLabel,
+                  listing_type: isComplexSearch ? 'complex_request' : 'subdistrict_request',
+                  click_type: isComplexSearch ? 'case3_complex_cta' : 'case2_subdistrict_cta',
+                });
+              }}
+              className="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[11px] px-3 py-2 rounded-xl transition-colors"
+            >
+              اطلب عقارك
+            </a>
+          </div>
 
-            {remainingOfficeSeats > 0 && (
-              <div className="p-3 rounded-2xl bg-gradient-to-l from-amber-50 to-white border border-amber-300 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-black text-amber-950">
-                    {remainingOfficeSeats === 1
-                      ? `🏢 بقي مقعد معتمد واحد فقط في (${currentDistrictLabel})`
-                      : `🏢 مقعدا المكتب المعتمد (${currentDistrictLabel}) شاغران`}
-                  </div>
-                  <div className="text-[10px] font-bold text-slate-600 mt-0.5">
-                    حد أقصى مكتبين للحي • تجربة مجانية 7 أيام بـ 0% عمولة بيع
-                  </div>
-                </div>
-                <a
-                  href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
-                    `السلام عليكم إدارة عقار مَخْرَج، نحن مكتب عقار في (${currentDistrictLabel}) ونرغب بحجز مقعد المكتب المعتمد بنظام التجربة المجانية 7 أيام.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    trackMetaEvent('Lead', {
-                      source: 'b2b_district_slot',
-                      district: districtFilter,
-                    });
-                    logMapClick({
-                      district: districtFilter === 'all' ? 'البصرة' : districtFilter,
-                      listing_type: 'b2b',
-                      click_type: 'b2b_slot_cta',
-                    });
-                  }}
-                  className="shrink-0 bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-white font-black text-[11px] px-3 py-2 rounded-xl transition-colors"
-                >
-                  احجزه الآن
-                </a>
+          {/* بانر النشر المجاني 3 أشهر للمكاتب والملاك */}
+          <div className="mx-3 mt-2 p-2.5 rounded-2xl bg-gradient-to-l from-emerald-50 to-white border border-emerald-200 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-black text-slate-900">
+                🏢 صاحب مكتب عقار أو مالك في ({currentDistrictLabel})؟
               </div>
-            )}
+              <div className="text-[10px] font-bold text-slate-600 mt-0.5">
+                النشر على خريطة البصرة مجاني 100% لمدة 3 أشهر — بدون أي اشتراك مقدم
+              </div>
+            </div>
+            <a
+              href={freePartnerWaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                trackMetaEvent('Lead', {
+                  source: 'explore_sidebar_free_3m',
+                  district: currentDistrictLabel,
+                });
+                logMapClick({
+                  district: currentDistrictLabel,
+                  listing_type: 'office_free_3m',
+                  click_type: 'free_3m_sidebar_cta',
+                });
+              }}
+              className="shrink-0 bg-slate-900 hover:bg-emerald-600 text-white font-black text-[11px] px-3 py-2 rounded-xl transition-colors"
+            >
+              انشر مجاناً
+            </a>
           </div>
 
           <div className="p-3 space-y-2.5">
             {!loading && filtered.length === 0 && (
-              <div className="text-center py-10 px-4">
-                <p className="text-slate-500 font-bold text-sm mb-4">
-                  لا توجد عروض مطابقة لهذا البحث حالياً.
+              <div className="text-center py-8 px-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                <div className="text-2xl">📍</div>
+                <p className="text-slate-800 font-black text-sm">
+                  لا توجد عروض منشورة حالياً في ({currentDistrictLabel})
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFilterType('all');
-                    setDistrictFilter('all');
-                    setSearchQuery('');
-                  }}
-                  className="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-xs"
-                >
-                  عرض كل عقارات البصرة
-                </button>
+                <p className="text-slate-600 font-semibold text-xs leading-relaxed">
+                  {isComplexSearch
+                    ? 'دزّلنا مواصفات الوحدة وميزانيتك، وفريقنا الميداني بالبصرة يجيبلك أحدث عروض المجمع مباشرة.'
+                    : 'دزّلنا طلبك (مساحة + ميزانية)، ومدير عملياتنا بالبصرة يتواصل مباشرة مع مكاتب هذا الحي الصغير ويوفرلك الأنسب.'}
+                </p>
+                <div className="flex flex-col gap-2 pt-1">
+                  <a
+                    href={customRequestWaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => {
+                      trackMetaEvent('Lead', {
+                        source: 'explore_empty_state_request',
+                        district: currentDistrictLabel,
+                      });
+                      logMapClick({
+                        district: currentDistrictLabel,
+                        listing_type: isComplexSearch ? 'complex_request' : 'subdistrict_request',
+                        click_type: 'empty_state_request_cta',
+                      });
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 rounded-xl font-black text-xs shadow transition-colors"
+                  >
+                    💬 اطلب عقارك في ({currentDistrictLabel}) الآن مجاناً
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterType('all');
+                      setDistrictFilter('all');
+                      setSearchQuery('');
+                    }}
+                    className="bg-white border border-slate-300 text-slate-800 px-4 py-2 rounded-xl font-bold text-xs hover:bg-slate-100"
+                  >
+                    عرض كل عقارات البصرة ({listings.length})
+                  </button>
+                </div>
               </div>
             )}
 
@@ -680,8 +771,6 @@ export default function ExploreMapPage() {
                   className={`flex gap-3 p-3 rounded-2xl cursor-pointer transition-colors border-2 ${
                     selectedProp?.id === prop.id
                       ? 'border-emerald-600 bg-emerald-50/70'
-                      : prop.is_vip
-                      ? 'border-amber-300 bg-amber-50/40 hover:bg-amber-50/70'
                       : cardPartner
                       ? 'border-emerald-200 bg-emerald-50/20 hover:bg-emerald-50/40'
                       : 'border-slate-100 hover:bg-slate-50'
@@ -699,11 +788,7 @@ export default function ExploreMapPage() {
                         {cardImgs.length} صور
                       </span>
                     )}
-                    {prop.is_vip ? (
-                      <span className="absolute top-1 right-1 bg-amber-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-md">
-                        ★ VIP
-                      </span>
-                    ) : isDevPartner ? (
+                    {isDevPartner ? (
                       <span className="absolute top-1 right-1 bg-violet-700 text-white text-[10px] font-black px-1.5 py-0.5 rounded-md">
                         ✓ مجمع
                       </span>
@@ -768,10 +853,11 @@ export default function ExploreMapPage() {
             selectedId={selectedProp?.id || null}
             onSelect={handleSelectProperty}
             verifiedPhones={verifiedPhones}
+            focusDistrict={districtFilter}
           />
 
           {selectedProp && (
-            <div className="absolute bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-5 w-[94%] md:w-[390px] bg-white rounded-3xl shadow-2xl overflow-hidden z-[500] border border-slate-200 max-h-[80%] overflow-y-auto">
+            <div className="absolute bottom-16 md:bottom-4 left-1/2 -translate-x-1/2 md:translate-x-0 md:left-5 w-[94%] md:w-[390px] bg-white rounded-3xl shadow-2xl overflow-hidden z-[500] border border-slate-200 max-h-[82%] overflow-y-auto">
               <button
                 type="button"
                 onClick={() => setSelectedProp(null)}
@@ -785,9 +871,9 @@ export default function ExploreMapPage() {
                 title={selectedProp.title}
                 heightClass="h-28 sm:h-40"
                 badge={
-                  selectedProp.is_vip ? (
-                    <span className="absolute top-2.5 right-2.5 bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full shadow z-10">
-                      ★ مالك مباشر VIP
+                  isCompoundItem(selectedProp) ? (
+                    <span className="absolute top-2.5 right-2.5 bg-violet-700 text-white text-xs font-black px-3 py-1 rounded-full shadow z-10">
+                      🏗️ مجمع سكني
                     </span>
                   ) : null
                 }
@@ -814,110 +900,71 @@ export default function ExploreMapPage() {
 
                 {(() => {
                   const mp = findPartnerForListing(selectedProp);
-                  const ownerTail = normTail(selectedProp.owner_phone);
                   const isDevPartner = mp?.partner_tier === 'developer';
                   const isOfficePartner = Boolean(mp && !isDevPartner);
-                  const isDirectVipOwner = Boolean(!mp && selectedProp.is_vip && ownerTail && ownerTail !== ADMIN_TAIL);
-                  const isDirect = Boolean(isDevPartner || isOfficePartner || isDirectVipOwner);
-
-                  const targetWa = isDirect
-                    ? toWaIntl(mp?.phone_number || selectedProp.owner_phone)
-                    : ADMIN_WHATSAPP;
+                  const isComp = isCompoundItem(selectedProp);
 
                   const badgeText = isDevPartner
                     ? `✓ مجمع سكني معتمد — ${mp?.company_name}`
                     : isOfficePartner
-                    ? `✓ مكتب معتمد — ${mp?.company_name}`
-                    : isDirectVipOwner
-                    ? '★ مالك مباشر VIP — بدون دلالية'
-                    : isCompoundItem(selectedProp)
+                    ? `✓ مكتب عقار موثّق — ${mp?.company_name}`
+                    : isComp
                     ? '🏗️ عرض مجمع سكني بالبصرة'
-                    : '📍 عرض عقاري بالبصرة — تحقق فوري';
+                    : '📍 عرض على خريطة البصرة — تنسيق فوري';
 
-                  const waText = isDevPartner
-                    ? `السلام عليكم إدارة مبيعات ${mp?.company_name}، مهتم بهذا العرض (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} على خريطة عقار مَخْرَج وأرغب بتفاصيل الكاش والأقساط.`
-                    : isOfficePartner
-                    ? `السلام عليكم ${mp?.company_name}، مهتم بعرضكم المعتمد (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} على خريطة عقار مَخْرَج وأرغب بالتفاصيل والمعاينة.`
-                    : isDirectVipOwner
-                    ? `السلام عليكم أخوي، مهتم بإعلانك الذهبي VIP المباشر (${selectedProp.title}) في البصرة - ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} على خريطة عقار مَخْرَج وأرغب بالتواصل والمعاينة.`
-                    : `السلام عليكم فريق عقار مَخْرَج، مهتم بهذا العرض على خريطة البصرة (${selectedProp.title}) في ${selectedProp.district} بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]. أريد التأكد من توفره أو استلام أقرب العروض المتوفرة حالياً في ${selectedProp.district}.`;
+                  // الحالة 1: يمر دائماً عبر رقم المنصة مع العنوان والحي والكود لربط المشتري + البائع في جروب أبو كرم
+                  const waText = `السلام عليكم فريق عقار مَخْرَج بالبصرة، مهتم بهذا العرض على الخريطة: (${selectedProp.title}) في (${selectedProp.district}) بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]${
+                    mp?.company_name ? ` — (${mp.company_name})` : ''
+                  }. أريد التأكد من توفره وترتيب المعاينة مع البائع أو استلام أقرب البدائل في (${selectedProp.district}).`;
 
-                  const ctaText = isDevPartner
-                    ? `💬 تواصل مباشر مع مبيعات المجمع (${selectedProp.district})`
-                    : isOfficePartner
-                    ? `💬 تواصل مباشر مع المكتب المعتمد (${selectedProp.district})`
-                    : isDirectVipOwner
-                    ? `💬 تواصل مباشر مع المالك VIP (${selectedProp.district})`
-                    : `💬 استفسار وتأكيد توفر العرض في ${selectedProp.district}`;
+                  const ctaText = isComp
+                    ? `💬 استفسار وتنسيق معاينة في (${selectedProp.district})`
+                    : `💬 تأكيد التوفر وترتيب المعاينة (${selectedProp.district})`;
 
                   return (
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`text-[10px] font-black px-2.5 py-1 rounded-full ${
-                            isDevPartner
+                            isComp
                               ? 'bg-violet-100 text-violet-900'
                               : isOfficePartner
                               ? 'bg-emerald-100 text-emerald-900'
-                              : isDirectVipOwner
-                              ? 'bg-amber-100 text-amber-950'
-                              : isCompoundItem(selectedProp)
-                              ? 'bg-violet-100 text-violet-900'
                               : 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           {badgeText}
                         </span>
-                        <a
-                          href={vipDirectWaHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() =>
-                            logMapClick({
-                              listing_id: selectedProp.id,
-                              district: selectedProp.district,
-                              listing_type: 'vip',
-                              click_type: 'vip_owner_cta',
-                            })
-                          }
-                          className="text-[10px] font-black text-amber-700 hover:underline"
+                        <Link
+                          href="/add"
+                          className="text-[10px] font-black text-emerald-700 hover:underline"
                         >
-                          ★ ثبّت عقارك VIP (25 ألف)
-                        </a>
+                          + اعرض عقارك مجاناً
+                        </Link>
                       </div>
 
                       <a
-                        href={`https://wa.me/${targetWa}?text=${encodeURIComponent(waText)}`}
+                        href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(waText)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => {
                           trackMetaEvent('Lead', {
                             content_name: selectedProp.title,
                             district: selectedProp.district,
-                            source: isDirect ? 'explore_verified_direct' : 'explore_map_inquiry',
+                            source: 'explore_case1_map_inquiry',
                           });
                           logMapClick({
                             listing_id: selectedProp.id,
                             district: selectedProp.district,
                             listing_type: selectedProp.listing_type,
-                            click_type: isDevPartner
-                              ? 'developer_direct'
-                              : isOfficePartner
-                              ? 'verified_direct'
-                              : isDirectVipOwner
-                              ? 'vip_owner_direct'
-                              : 'buyer_inquiry',
+                            click_type: isComp ? 'case3_complex_listing' : 'case1_buyer_inquiry',
                             partner_id: mp?.id || null,
                           });
                         }}
                         className={`block w-full text-white text-center font-extrabold py-3 rounded-xl text-xs sm:text-sm transition-colors ${
-                          isDevPartner
+                          isComp
                             ? 'bg-violet-700 hover:bg-violet-800'
-                            : isOfficePartner
-                            ? 'bg-emerald-600 hover:bg-emerald-700'
-                            : isDirectVipOwner
-                            ? 'bg-amber-600 hover:bg-amber-700'
-                            : 'bg-slate-900 hover:bg-emerald-600'
+                            : 'bg-emerald-600 hover:bg-emerald-700'
                         }`}
                       >
                         {ctaText}
@@ -926,6 +973,7 @@ export default function ExploreMapPage() {
                   );
                 })()}
 
+                {/* الحالة 6: حاسبة البناء أو الترميم لهذا العقار */}
                 {selectedProp.listing_type !== 'rent' && (
                   <Link
                     href={buildServicesHref(selectedProp)}
@@ -939,33 +987,38 @@ export default function ExploreMapPage() {
                         listing_id: selectedProp.id,
                         district: selectedProp.district,
                         listing_type: 'service',
-                        click_type: 'services_cta',
+                        click_type: 'case6_services_cta',
                       });
                     }}
                     className="block w-full text-center bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-300 font-black py-2.5 px-3 rounded-xl text-xs transition-colors leading-relaxed"
                   >
                     {isLandListing(selectedProp)
-                      ? `🏗️ اطلب تسعيراً رسمياً لبناء هذه الأرض في ${selectedProp.district} ←`
-                      : `🛠️ اطلب تسعيراً رسمياً لترميم أو تشطيب هذا العقار في ${selectedProp.district} ←`}
+                      ? `🏗️ احسب تكلفة بناء هذه الأرض في ${selectedProp.district} مجاناً ←`
+                      : `🛠️ احسب تكلفة ترميم أو تشطيب هذا العقار في ${selectedProp.district} ←`}
                   </Link>
                 )}
 
                 {selectedProp.listing_type !== 'rent' ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <Link
-                      href={buildSnaggingHref(selectedProp)}
+                    {/* الحالة 5: مراوس / مقايضة */}
+                    <a
+                      href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+                        `السلام عليكم فريق عقار مَخْرَج بالبصرة، أرغب بـ (مراوس / مقايضة) عقار في منطقة (${selectedProp.district}) وأريد عرض تفاصيل عقاري والمطلوب.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       onClick={() =>
                         logMapClick({
                           listing_id: selectedProp.id,
                           district: selectedProp.district,
-                          listing_type: 'snagging',
-                          click_type: 'snagging_click',
+                          listing_type: 'swap',
+                          click_type: 'case5_swap_click',
                         })
                       }
                       className="block text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors"
                     >
-                      📐 فحص هندسي قبل العربون
-                    </Link>
+                      🔄 طلب مراوس بهذا الحي
+                    </a>
                     <Link
                       href="/verify"
                       className="block text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors"
@@ -975,20 +1028,24 @@ export default function ExploreMapPage() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
-                    <Link
-                      href={buildSnaggingHref(selectedProp)}
+                    <a
+                      href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
+                        `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن إيجار بديل مشابه في الحي الصغير (${selectedProp.district}) وأرجو تزويدي بالمتوفر.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       onClick={() =>
                         logMapClick({
                           listing_id: selectedProp.id,
                           district: selectedProp.district,
-                          listing_type: 'snagging',
-                          click_type: 'snagging_click',
+                          listing_type: 'rent',
+                          click_type: 'case2_rent_alt_click',
                         })
                       }
-                      className="block text-center bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors"
+                      className="block text-center bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-extrabold py-2 px-2 rounded-xl text-[11px] transition-colors"
                     >
-                      📐 فحص قبل الاستلام
-                    </Link>
+                      🔍 اطلب إيجار بديل بالحي
+                    </a>
                     <a
                       href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
                         `السلام عليكم فريق عقار مَخْرَج (مخرج لوجستيك)، أرغب بطلب خدمة نقل أثاث وعفش في البصرة (منطقة ${selectedProp.district}).`
@@ -1019,7 +1076,7 @@ export default function ExploreMapPage() {
                       href={buildServicesHref(selectedProp)}
                       className="shrink-0 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-black px-2.5 py-1.5 rounded-lg"
                     >
-                      اطلب تسعيراً
+                      احسب التكلفة
                     </Link>
                   </div>
                 )}

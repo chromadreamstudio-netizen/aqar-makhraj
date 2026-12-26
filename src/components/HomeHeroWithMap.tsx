@@ -12,17 +12,19 @@ const BasraLeafletMap = dynamic(() => import('@/components/BasraLeafletMap'), {
   loading: () => (
     <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 text-slate-300 text-xs font-bold gap-2">
       <span className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
-      <span>جاري تحميل خريطة البصرة الحية...</span>
+      <span>جاري تحميل خريطة أحياء البصرة الحية...</span>
     </div>
   ),
 });
 
 type HeroMapTab = 'all' | 'sale' | 'compound' | 'rent';
 
+// استبعاد المحافظات الأخرى فقط بدون استبعاد (القبلة - حي بغداد) داخل البصرة
 const NON_BASRA_RE =
-  /أربيل|اربيل|كوردستان|كردستان|بغداد|العرصات|الجادرية|الجادريه|المنصور|الكرادة|الكراده|السيدية|سيديه|السليمانية|الموصل|النجف|كربلاء/;
+  /أربيل|اربيل|كوردستان|كردستان|العرصات|الجادرية|الجادريه|المنصور|الكرادة|الكراده|السيدية|سيديه|السليمانية|الموصل|النجف|كربلاء/;
+
 const COMPOUND_RE =
-  /مجمع|مدينة\s+.*السكن|مدينة الأندلس|شط العرب السكن|بوابة البصرة|أبراج|ابراج|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|نخيل البصرة/;
+  /مجمع|مدينة\s+.*السكن|الأندلس|الاندلس|شط العرب السكن|بوابة البصرة|أبراج|ابراج|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|الجوهره|السندباد|ضفاف البصرة|أفق البصرة|افق البصرة|الفردوس|نخيل البصرة/;
 
 function normTail(p?: string | null) {
   return String(p || '').replace(/\D/g, '').slice(-10);
@@ -65,9 +67,8 @@ export default function HomeHeroWithMap() {
         .from('market_listings')
         .select('*')
         .eq('status', 'active')
-        .order('is_vip', { ascending: false })
         .order('created_at', { ascending: false })
-        .limit(45),
+        .limit(60),
       supabase
         .from('verified_partners')
         .select('phone_number,subscription_expires_at')
@@ -115,19 +116,23 @@ export default function HomeHeroWithMap() {
     return raw.startsWith('07') ? `964${raw.slice(1)}` : raw || '9647726394755';
   }, []);
 
-  const waVipUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-    'السلام عليكم فريق عقار مخرج، أنا مالك مباشر وأرغب بتثبيت عقاري بدبوس ذهبي VIP على خريطة البصرة بـ 25 ألف دينار لمدة 14 يوماً عبر سوبر كي.'
+  const waCustomSearchUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
+    'السلام عليكم فريق عقار مخرج بالبصرة، أبحث عن عقار (بيت / أرض / شقة بمجمع) في حي محدد بالبصرة وأريد من فريقكم الميداني توفير أفضل العروض المتوفرة حالياً.'
   )}`;
 
-  const waPartnerUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
-    'السلام عليكم إدارة عقار مخرج بالبصرة، نحن مكتب عقار أو إدارة مجمع سكني ونرغب بحجز مقعدنا المعتمد على خريطة البصرة بنظام التجربة المجانية 7 أيام و0% عمولة بيع.'
+  const waOwnerFreeUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
+    'السلام عليكم فريق عقار مخرج بالبصرة، أنا مالك مباشر وأرغب بنشر عقاري على خريطة أحياء البصرة مجاناً لمدة 3 أشهر بدون أي رسوم مقدمة.'
+  )}`;
+
+  const waPartnerFreeUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent(
+    'السلام عليكم إدارة عقار مخرج بالبصرة، نحن مكتب عقار أو إدارة مجمع سكني ونرغب بنشر عروضنا على خريطة أحياء البصرة مجاناً 100% لمدة 3 أشهر بدون أي اشتراك مقدم.'
   )}`;
 
   return (
     <section className="relative overflow-hidden bg-slate-950 text-white">
       <img
         src="/images/hero-iraq.jpg"
-        alt="خريطة ومجمعات عقارات البصرة — عقار مخرج"
+        alt="خريطة أحياء ومجمعات عقارات البصرة — عقار مخرج"
         className="absolute inset-0 w-full h-full object-cover object-center opacity-30"
       />
       <div className="absolute inset-0 bg-gradient-to-l from-slate-950 via-slate-950/90 to-slate-900/80" />
@@ -138,18 +143,19 @@ export default function HomeHeroWithMap() {
           <div className="lg:col-span-6 space-y-5">
             <div className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>خريطة كل شبر بالبصرة • لا للسعر عالخاص • 0% عمولة على المواطن</span>
+              <span>73+ حياً صغيراً ومجمعاً بالبصرة • لا للسعر عالخاص • نشر مجاني 3 أشهر</span>
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-black leading-[1.18] tracking-tight">
-              كل عقارات البصرة <span className="text-emerald-400">عالخريطة</span>..{' '}
-              <span className="text-amber-400">بأسعار معلنة</span> وحماية قبل العربون!
+              كل أحياء ومجمعات البصرة <span className="text-emerald-400">عالخريطة</span>..{' '}
+              <span className="text-amber-400">بأسعار معلنة</span> ومتابعة ميدانية!
             </h1>
 
             <p className="text-slate-300 text-sm sm:text-base lg:text-lg leading-relaxed max-w-xl">
-              تصفّح البيوت، الأراضي، المجمعات السكنية، والإيجارات بأسعارها الحقيقية مباشرة على خريطة
-              البصرة — وتواصل مع المكاتب المعتمدة والملاك المباشرين، مع{' '}
-              <strong className="text-white">فحص هندسي قبل العربون</strong> وحاسبة تكلفة فورية.
+              تصفّح البيوت، الأراضي، والمجمعات السكنية داخل كل حي صغير بالبصرة (الأكوات، حي الموظفين،
+              كوت الحجاج، حي بغداد، النرجس، الأمل...) بأسعار واضحة، مع{' '}
+              <strong className="text-white">حاسبة تكلفة البناء والترميم مجاناً</strong> وتنسيق مباشر
+              مع فريقنا الميداني بالبصرة.
             </p>
 
             <div className="space-y-2.5 max-w-xl">
@@ -158,17 +164,20 @@ export default function HomeHeroWithMap() {
                 onClick={() => trackMetaEvent('ViewContent', { source: 'hero_explore_primary' })}
                 className="flex items-center justify-center gap-2 w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-6 py-4 rounded-2xl text-sm sm:text-base shadow-xl shadow-emerald-500/25 transition"
               >
-                <span>🗺️ افتح خريطة البصرة الكاملة (بيع • مجمعات • إيجار)</span>
+                <span>🗺️ افتح خريطة أحياء البصرة الكاملة (بيع • مجمعات • إيجار)</span>
                 <span aria-hidden="true">←</span>
               </Link>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <Link
-                  href="/services/snagging"
+                <a
+                  href={waCustomSearchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackMetaEvent('Lead', { source: 'hero_custom_subdistrict_request' })}
                   className="w-full text-center bg-white hover:bg-slate-100 text-slate-950 font-black px-4 py-3.5 rounded-2xl text-xs sm:text-sm shadow transition"
                 >
-                  📐 الفحص الهندسي قبل العربون
-                </Link>
+                  🎯 اطلب عقارك بالحي الصغير / المجمع
+                </a>
                 <a
                   href="#calculator"
                   className="w-full text-center bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 font-black px-4 py-3.5 rounded-2xl text-xs sm:text-sm transition"
@@ -180,22 +189,22 @@ export default function HomeHeroWithMap() {
 
             <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] sm:text-xs font-extrabold">
               <a
-                href={waVipUrl}
+                href={waOwnerFreeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => trackMetaEvent('Lead', { source: 'hero_vip_owner' })}
+                onClick={() => trackMetaEvent('Lead', { source: 'hero_free_owner_listing' })}
                 className="inline-flex items-center gap-1.5 bg-amber-400 text-slate-950 px-3 py-2 rounded-xl hover:bg-amber-300 transition"
               >
-                <span>★ مالك مباشر؟ ثبّت عقارك VIP بـ 25 ألف</span>
+                <span>🏠 مالك مباشر؟ انشر عقارك مجاناً 3 أشهر</span>
               </a>
               <a
-                href={waPartnerUrl}
+                href={waPartnerFreeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => trackMetaEvent('Lead', { source: 'hero_b2b_partner' })}
+                onClick={() => trackMetaEvent('Lead', { source: 'hero_free_office_partner' })}
                 className="inline-flex items-center gap-1.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-3 py-2 rounded-xl transition"
               >
-                <span>🏢 مكاتب العقار والمجمعات: احجز مقعدك (7 أيام مجاناً)</span>
+                <span>🏢 مكاتب العقار والمجمعات: نشر مجاني 100% لمدة 3 أشهر</span>
               </a>
             </div>
           </div>
@@ -207,7 +216,7 @@ export default function HomeHeroWithMap() {
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
                   <span className="text-xs sm:text-sm font-black text-white">
-                    خريطة البصرة المباشرة
+                    خريطة أحياء البصرة المباشرة
                   </span>
                   <span className="text-[10px] font-black bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
                     {loading ? '...' : `${heroMapListings.length}+ عرض حي`}
@@ -287,7 +296,7 @@ export default function HomeHeroWithMap() {
                 href={`/explore${heroTab === 'all' ? '?type=sale' : `?type=${heroTab}`}`}
                 className="flex items-center justify-between px-4 py-3 bg-gradient-to-l from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-slate-950 font-black text-xs sm:text-sm transition"
               >
-                <span>🔍 اضغط على أي دبوس للمعاينة أو افتح الخريطة بالشاشة الكاملة</span>
+                <span>🔍 اضغط على أي دبوس للمعاينة أو افتح خريطة الأحياء بالشاشة الكاملة</span>
                 <span className="bg-slate-950 text-white px-3 py-1 rounded-xl text-[11px] shrink-0">
                   فتح الخريطة ←
                 </span>
@@ -296,13 +305,13 @@ export default function HomeHeroWithMap() {
           </div>
         </div>
 
-        {/* 4 مؤشرات ثقة متوافقة مع المسارات الأربعة */}
+        {/* 4 مؤشرات ثقة متطابقة 100% مع النموذج التشغيلي الفعلي */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mt-8 sm:mt-10">
           {[
-            { k: 'بدون عالخاص', v: 'أسعار حقيقية معلنة مباشرة على خريطة البصرة' },
-            { k: 'مقعدان فقط لكل حي', v: 'مكاتب ومجمعات موثّقة بعمولة 0% على البيع' },
-            { k: 'فحص هندسي قبل العربون', v: 'تقرير مصوّر للرطوبة والكهرباء والسباكة والسطح' },
-            { k: 'دفع آمن عبر سوبر كي', v: 'تفعيل فوري لدبوس VIP الذهبي بـ 25 ألف / 14 يوم' },
+            { k: 'بدون «السعر عالخاص»', v: 'أسعار حقيقية معلنة مباشرة على خريطة البصرة' },
+            { k: '73+ حياً صغيراً ومجمعاً', v: 'بحث دقيق بالأكوات، الموظفين، كوت الحجاج، والمجمعات' },
+            { k: 'نشر مجاني 100% (3 أشهر)', v: 'للملاك والمكاتب والمجمعات بدون أي اشتراك مقدم' },
+            { k: 'متابعة ميدانية بالبصرة', v: 'تنسيق مباشر للمعاينة أو البناء والترميم مع فريقنا' },
           ].map((stat) => (
             <div
               key={stat.k}

@@ -32,11 +32,128 @@ interface Props {
   selectedId: string | null;
   onSelect: (item: MarketListing) => void;
   verifiedPhones?: string[];
+  focusDistrict?: string;
 }
 
-const COMPOUND_PIN_RE = /مجمع|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|نخيل البصرة/;
+const COMPOUND_PIN_RE =
+  /مجمع|عين البصرة|درة البصرة|السياب|برج البصرة|الأمل|الامل|الآمال|الامال|النرجس|الفرح|الرفاه|الجوهرة|الجوهره|السندباد|ضفاف البصرة|أفق البصرة|افق البصرة|الفردوس|بوابة البصرة|النخيل|اللؤلؤة/;
 
 const BASRA_CENTER: [number, number] = [30.5085, 47.81];
+
+// إحداثيات دقيقة للأحياء الصغيرة والمقاطعات والمجمعات السكنية في البصرة
+export const SUBDISTRICT_COORDS: Record<string, [number, number]> = {
+  // المجمعات السكنية
+  'مجمع الأمل السكني': [30.483, 47.81],
+  'مجمع النرجس السكني': [30.485, 47.848],
+  'مجمع السندباد السكني': [30.474, 47.855],
+  'مجمع الجوهرة السكني': [30.528, 47.835],
+  'مجمع الرفاه السكني': [30.515, 47.858],
+  'مجمع الفرح السكني': [30.53, 47.874],
+  'مجمع شط العرب السكني': [30.522, 47.876],
+  'مجمع ضفاف البصرة': [30.512, 47.848],
+  'مجمع عين البصرة': [30.514, 47.852],
+  'مجمع أفق البصرة': [30.495, 47.855],
+  'مجمع الفردوس السكني': [30.502, 47.86],
+  'مجمع بوابة البصرة': [30.47, 47.825],
+  'مجمع النخيل السكني': [30.465, 47.86],
+  // شط العرب والتنومة
+  'شط العرب - الأكوات الثالثة': [30.536, 47.893],
+  'شط العرب - الأكوات الثانية': [30.532, 47.885],
+  'شط العرب - الأكوات الأولى': [30.528, 47.878],
+  'شط العرب - الأكوات': [30.532, 47.884],
+  'شط العرب - حي الموظفين': [30.518, 47.88],
+  'شط العرب - الفيحاء': [30.526, 47.895],
+  'شط العرب - باب الهوى': [30.512, 47.872],
+  'شط العرب - الصالحية': [30.498, 47.868],
+  'شط العرب - العجيراوية الشمالية': [30.562, 47.865],
+  'شط العرب - العجيراوية': [30.556, 47.868],
+  'شط العرب - الكرمة (كرمة علي)': [30.585, 47.78],
+  'شط العرب - مقاطعة الأساتذة': [30.52, 47.89],
+  'شط العرب - حي النور': [30.51, 47.885],
+  'شط العرب - أراضي الصبخ': [30.488, 47.875],
+  'شط العرب - النشوة': [30.615, 47.92],
+  'شط العرب - الكزيزة': [30.575, 47.82],
+  'التنومة': [30.524, 47.868],
+  'شط العرب': [30.525, 47.875],
+  // مركز البصرة
+  'العشار': [30.5085, 47.835],
+  'الجزائر': [30.511, 47.826],
+  'الطويسة': [30.5015, 47.823],
+  'البراضعية': [30.494, 47.844],
+  'الحكيمية': [30.525, 47.814],
+  'دور الضباط': [30.528, 47.818],
+  'الجبيلة': [30.534, 47.813],
+  'الجنينة': [30.543, 47.806],
+  'بريهة': [30.517, 47.832],
+  'الجمعيات': [30.516, 47.8],
+  'المشراق': [30.513, 47.819],
+  'التحسينية': [30.506, 47.816],
+  'العباسية': [30.509, 47.822],
+  'مناوي لجم': [30.491, 47.832],
+  'مناوي باشا': [30.498, 47.838],
+  'الأندلس': [30.519, 47.812],
+  'الجمهورية': [30.514, 47.795],
+  'الأصمعي القديم': [30.523, 47.793],
+  'الأصمعي الجديد': [30.528, 47.786],
+  'حي الحسين': [30.505, 47.775],
+  'الحيانية': [30.509, 47.782],
+  'خمسة ميل': [30.547, 47.778],
+  'الفنجانية (المعقل)': [30.558, 47.788],
+  'المعقل': [30.556, 47.794],
+  'الأبلّة': [30.518, 47.839],
+  'النجيبية': [30.568, 47.785],
+  'الأمن الداخلي': [30.492, 47.798],
+  'حي المهندسين': [30.478, 47.798],
+  'حي الخضراء': [30.489, 47.79],
+  'حي الخليج': [30.482, 47.805],
+  'حي القضاء': [30.485, 47.818],
+  'حي الكفاءات': [30.495, 47.795],
+  'حي الجامعة': [30.497, 47.808],
+  'حي النرجس': [30.486, 47.844],
+  'توزيع الصحة': [30.474, 47.792],
+  // القبلة
+  'القبلة - حي بغداد': [30.462, 47.778],
+  'الطوبة والنخيلة': [30.535, 47.745],
+  'القبلة': [30.468, 47.786],
+  // أبو الخصيب
+  'أبو الخصيب - كوت الحجاج': [30.468, 47.872],
+  'أبو الخصيب - حمدان': [30.459, 47.895],
+  'أبو الخصيب - مهيجران': [30.453, 47.908],
+  'أبو الخصيب - نهر خوز': [30.446, 47.94],
+  'أبو الخصيب - كوت ثويني': [30.45, 47.918],
+  'أبو الخصيب - طلاع الحمزة': [30.44, 47.932],
+  'أبو الخصيب - الفيروزية': [30.462, 47.884],
+  'أبو الخصيب - السيمر': [30.447, 47.915],
+  'أبو الخصيب - جيكور': [30.435, 47.955],
+  'أبو الخصيب - السيبة': [30.335, 48.255],
+  'أبو الخصيب': [30.443, 47.925],
+  // الزبير والمناطق الأخرى
+  'الزبير - المربد القديم': [30.398, 47.71],
+  'الزبير - المربد الجديد': [30.404, 47.718],
+  'الزبير - الدريهمية': [30.38, 47.69],
+  'الزبير - الشعيبة': [30.425, 47.67],
+  'خور الزبير': [30.205, 47.88],
+  'أم قصر': [30.036, 47.919],
+  'سفوان': [30.11, 47.715],
+  'الزبير': [30.389, 47.702],
+  'الهارثة': [30.655, 47.752],
+  'القرنة': [31.015, 47.435],
+  'الدير': [30.805, 47.575],
+  'المدينة': [30.96, 47.27],
+  'الفاو': [29.974, 48.473],
+};
+
+function findSubdistrictCoord(district: string): [number, number] | null {
+  const clean = (district || '').trim();
+  if (!clean) return null;
+  if (SUBDISTRICT_COORDS[clean]) return SUBDISTRICT_COORDS[clean];
+  for (const [k, coords] of Object.entries(SUBDISTRICT_COORDS)) {
+    if (clean.includes(k) || k.includes(clean)) {
+      return coords;
+    }
+  }
+  return null;
+}
 
 function formatPinPrice(item: MarketListing): string {
   const num = Number(item.price) || 0;
@@ -53,14 +170,24 @@ function formatPinPrice(item: MarketListing): string {
   return `${Math.round(num / 1000)} ألف`;
 }
 
-// توزيع حلزوني ذكي مع حماية ضد الإحداثيات الفارغة أو غير الصالحة
+// توزيع حلزوني ذكي مع توجيه العقارات ذات الإحداثيات الافتراضية إلى حيّها الصغير الفعلي
 function spreadOverlappingCoords(items: MarketListing[]) {
   const buckets = new Map<string, number>();
   return items.map((item) => {
     const rawLat = Number(item.lat);
     const rawLng = Number(item.lng);
-    const baseLat = Number.isFinite(rawLat) && rawLat !== 0 ? rawLat : BASRA_CENTER[0];
-    const baseLng = Number.isFinite(rawLng) && rawLng !== 0 ? rawLng : BASRA_CENTER[1];
+    const isInvalid = !Number.isFinite(rawLat) || !Number.isFinite(rawLng) || rawLat === 0 || rawLng === 0;
+    const isGenericCenter =
+      Math.abs(rawLat - BASRA_CENTER[0]) < 0.004 && Math.abs(rawLng - BASRA_CENTER[1]) < 0.004;
+
+    const subCoord = findSubdistrictCoord(item.district);
+    let baseLat = isInvalid ? BASRA_CENTER[0] : rawLat;
+    let baseLng = isInvalid ? BASRA_CENTER[1] : rawLng;
+
+    if ((isInvalid || isGenericCenter) && subCoord) {
+      baseLat = subCoord[0];
+      baseLng = subCoord[1];
+    }
 
     const key = `${Math.round(baseLat * 250)}_${Math.round(baseLng * 250)}`;
     const idx = buckets.get(key) || 0;
@@ -78,7 +205,13 @@ function spreadOverlappingCoords(items: MarketListing[]) {
   });
 }
 
-export default function BasraLeafletMap({ listings, selectedId, onSelect, verifiedPhones = [] }: Props) {
+export default function BasraLeafletMap({
+  listings,
+  selectedId,
+  onSelect,
+  verifiedPhones = [],
+  focusDistrict,
+}: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
@@ -134,7 +267,7 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect, verifi
     };
   }, []);
 
-  // رسم الدبابيس فقط عند تغيّر القائمة أو العقار المختار (بدون إعادة رسم بسبب تغيّر دوال الأب)
+  // رسم الدبابيس فقط عند تغيّر القائمة أو العقار المختار
   useEffect(() => {
     const map = mapRef.current;
     const layer = markersLayerRef.current;
@@ -146,20 +279,19 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect, verifi
       const isSelected = item.id === selectedId;
       const shortPrice = formatPinPrice(item);
 
-      const isCompound = item.listing_type === 'exit' || COMPOUND_PIN_RE.test(item.title + ' ' + item.district);
+      const isCompound =
+        item.listing_type === 'exit' || COMPOUND_PIN_RE.test(item.title + ' ' + item.district);
       const phoneTail = (item.owner_phone || '').replace(/\D/g, '').slice(-10);
       const isVerified = Boolean(item.is_vip || (phoneTail && verifiedPhones.includes(phoneTail)));
       const bg = isSelected
         ? '#0f172a'
-        : item.is_vip
-        ? '#d97706'
         : isCompound
         ? '#7c3aed'
         : item.listing_type === 'sale'
         ? '#0284c7'
         : '#059669';
-      const border = isSelected ? '#10b981' : item.is_vip ? '#fef3c7' : isVerified ? '#a7f3d0' : '#ffffff';
-      const badge = item.is_vip ? '★ ' : isVerified ? '✓ ' : isCompound ? '🏗️ ' : '';
+      const border = isSelected ? '#10b981' : isVerified ? '#a7f3d0' : '#ffffff';
+      const badge = isVerified ? '✓ ' : isCompound ? '🏗️ ' : '';
 
       const icon = L.divIcon({
         className: 'custom-price-pin',
@@ -170,15 +302,37 @@ export default function BasraLeafletMap({ listings, selectedId, onSelect, verifi
 
       const marker = L.marker([lat, lng], {
         icon,
-        zIndexOffset: isSelected ? 1000 : item.is_vip ? 650 : isVerified ? 500 : isCompound ? 300 : 100,
+        zIndexOffset: isSelected ? 1000 : isVerified ? 500 : isCompound ? 300 : 100,
       });
 
+      marker.bindTooltip(`${item.district} • ${shortPrice}`, {
+        direction: 'top',
+        offset: [0, -10],
+      });
       marker.on('click', () => onSelectRef.current(item));
       marker.addTo(layer);
     });
   }, [dispersed, selectedId, verifiedPhones]);
 
-  // تحريك الكاميرا بهدوء وبدون أنيميشن ثقيل على الموبايل لمنع انهيار iOS Safari
+  // تقريب الخريطة تلقائياً عند اختيار حي صغير أو مجمع سكني من القائمة
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusDistrict || focusDistrict === 'all' || focusDistrict === 'الكل') return;
+    const coords = findSubdistrictCoord(focusDistrict);
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    try {
+      if (coords) {
+        map.setView(coords, 14, { animate: !isMobile });
+      } else if (dispersedRef.current.length > 0) {
+        const first = dispersedRef.current[0];
+        map.setView([first.lat, first.lng], 14, { animate: !isMobile });
+      }
+    } catch {
+      // تجاهل أي تعارض حركي
+    }
+  }, [focusDistrict]);
+
+  // تحريك الكاميرا عند اختيار عقار
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedId) return;

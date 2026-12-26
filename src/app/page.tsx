@@ -19,7 +19,6 @@ interface MarketListing {
   currency: string;
   price_period: string;
   image_url: string;
-  is_vip: boolean;
 }
 
 type ServiceKey = 'finishing' | 'structure' | 'renovation' | 'solar' | 'izokam' | 'kitchen';
@@ -49,7 +48,7 @@ const SERVICE_CONFIGS: Record<ServiceKey, ServiceConfig> = {
     step: 10,
     defaultQty: 150,
     rates: { economy: 550000, standard: 700000, deluxe: 900000 },
-    note: 'يشمل التأسيسات والإنهاءات حسب الدرجة المختارة ويخضع لجدول الكميات.',
+    note: 'يشمل التأسيسات والإنهاءات حسب الدرجة المختارة ويخضع لجدول الكميات والكشف الموقعي.',
   },
   structure: {
     label: 'بناء هيكل أسود (كرستة وعمل)',
@@ -73,7 +72,7 @@ const SERVICE_CONFIGS: Record<ServiceKey, ServiceConfig> = {
     step: 10,
     defaultQty: 180,
     rates: { economy: 180000, standard: 300000, deluxe: 450000 },
-    note: 'الترميم الذي يشمل فطور أو رطوبة يحتاج كشفاً ميدانياً لتحديد المعالجة الجذرية.',
+    note: 'الترميم الذي يشمل فطور أو رطوبة وأملاح يحتاج كشفاً ميدانياً لتحديد المعالجة الجذرية.',
   },
   solar: {
     label: 'منظومة طاقة شمسية (لصيف 52°)',
@@ -116,22 +115,80 @@ const SERVICE_CONFIGS: Record<ServiceKey, ServiceConfig> = {
 const TIER_LABELS: Record<QualityTier, { title: string; sub: string }> = {
   economy: { title: 'اقتصادي', sub: 'عملي وبأقل تكلفة' },
   standard: { title: 'وسط معتمد', sub: 'الأكثر طلباً بالبصرة' },
-  deluxe: { title: 'ممتاز / VIP', sub: 'مواد درجة أولى' },
+  deluxe: { title: 'ممتاز / درجة أولى', sub: 'مواد فاخرة وتشطيب عالٍ' },
 };
 
-const BASRA_DISTRICTS = [
-  'الجزائر',
-  'العشار',
-  'الطويسة',
-  'الجنينة',
-  'النجيبية',
-  'شط العرب / التنومة',
-  'الزبير',
-  'أبي الخصيب',
-  'البراضعية',
-  'الجمهورية / القبلة',
-  'مجمعات البصرة السكنية',
-  'منطقة أخرى بالبصرة',
+const BASRA_DISTRICT_GROUPS: { group: string; items: string[] }[] = [
+  {
+    group: 'شط العرب والتنومة',
+    items: [
+      'شط العرب - الأكوات الثالثة',
+      'شط العرب - الأكوات الثانية',
+      'شط العرب - الأكوات الأولى',
+      'شط العرب - حي الموظفين',
+      'شط العرب - الفيحاء',
+      'شط العرب - باب الهوى',
+      'شط العرب - الصالحية',
+      'شط العرب - العجيراوية الشمالية',
+      'شط العرب - مقاطعة الأساتذة',
+      'التنومة',
+    ],
+  },
+  {
+    group: 'مركز البصرة',
+    items: [
+      'الجزائر',
+      'العشار',
+      'الطويسة',
+      'البراضعية',
+      'الحكيمية',
+      'دور الضباط',
+      'بريهة',
+      'الجمعيات',
+      'الجنينة',
+      'الجبيلة',
+      'المشراق',
+      'الأندلس',
+      'حي المهندسين',
+      'حي الخضراء',
+      'حي الحسين',
+      'الأمن الداخلي',
+      'الفنجانية (المعقل)',
+      'الأبلّة',
+      'النجيبية',
+    ],
+  },
+  {
+    group: 'القبلة وأبو الخصيب والزبير',
+    items: [
+      'القبلة - حي بغداد',
+      'الطوبة والنخيلة',
+      'أبو الخصيب - كوت الحجاج',
+      'أبو الخصيب - حمدان',
+      'أبو الخصيب - مهيجران',
+      'أبو الخصيب - نهر خوز',
+      'أبو الخصيب - الفيروزية',
+      'أبو الخصيب - السيمر',
+      'الزبير - المربد القديم',
+      'الزبير - المربد الجديد',
+      'الزبير - الدريهمية',
+      'أم قصر',
+      'الفاو',
+    ],
+  },
+  {
+    group: 'المجمعات السكنية',
+    items: [
+      'مجمع الأمل السكني',
+      'مجمع النرجس السكني',
+      'مجمع السندباد السكني',
+      'مجمع الجوهرة السكني',
+      'مجمع الرفاه السكني',
+      'مجمع ضفاف البصرة',
+      'مجمع عين البصرة',
+      'حي أو منطقة أخرى بالبصرة',
+    ],
+  },
 ];
 
 const TRUTH_REPORTS = [
@@ -139,7 +196,7 @@ const TRUTH_REPORTS = [
     badge: 'تحقيق السندات',
     stat: 'فرق 45%',
     title: 'فخ الطابو الزراعي (سند 25) مقابل الطابو الصرف بالبصرة',
-    desc: 'عشرات المشترين يدفعون سعر طابو صرف على عقار زراعي أو فيه تجاوز. افحص نوع السند والسعر الحقيقي لمنطقتك قبل ما تنطي دينار واحد كعربون.',
+    desc: 'عشرات المشترين يدفعون سعر طابو صرف على عقار زراعي أو فيه تجاوز. افحص نوع السند والسعر الحقيقي لحيّك قبل ما تنطي دينار واحد كعربون.',
     cta: 'اطلب الفحص الأولي للسند والسعر',
     href: '/verify',
   },
@@ -147,47 +204,47 @@ const TRUTH_REPORTS = [
     badge: 'حقيقة عائد الإيجار',
     stat: '350$ ⬅️ 800$',
     title: 'كيف تضاعف شقة قديمة بالجزائر أو الطويسة إيجارها؟',
-    desc: 'شقق قديمة تتأجر بـ 350$ بينما مهندسو الشركات النفطية يدفعون 750$–900$ للشقة المجددة المؤثثة. احسب تكلفة الترميم وقارن عروض شركات ومقاولين مجاناً.',
-    cta: 'احسب تكلفة البناء والطاقة',
+    desc: 'شقق قديمة تتأجر بـ 350$ بينما مهندسو الشركات النفطية يدفعون 750$–900$ للشقة المجددة. احسب تكلفة الترميم ورتّب الكشف الميداني مع فريقنا مجاناً.',
+    cta: 'احسب تكلفة البناء والترميم',
     href: '/services',
   },
   {
     badge: 'حقيقة المجمعات',
-    stat: '0% عمولة',
+    stat: '0% رسوم نشر',
     title: 'لا تفسخ عقد شقتك بالمجمع وتخسر 15% غرامة للشركة!',
-    desc: 'بدل خسارة غرامة الفسخ، تنازل عن شقتك بسعر التعاقد القديم عبر نظام البيع الصامت بدون أن ينتشر رقمك للدلالين وبـ 0% عمولة عالبائع.',
-    cta: 'اطلب تقييم التنازل أو المراوس',
+    desc: 'بدل خسارة غرامة الفسخ، اعرض شقتك للتنازل أو المراوس على خريطة مجمعات البصرة مجاناً وبخصوصية تامة عبر فريقنا الميداني.',
+    cta: 'تصفح فرص التنازل والمراوس',
     href: '/opportunities',
   },
 ];
 
 const FREE_TOOLS = [
   {
-    icon: '🧮',
-    title: 'حاسبة التكلفة + عروض تنافسية مجاناً',
-    tag: 'نتيجة فورية • 0% عمولة',
-    desc: 'احسب تكلفة البناء والترميم والطاقة الشمسية والسبالت والمطابخ، وقارن 3 عروض واضحة من شركات البصرة.',
-    href: '/services',
+    icon: '🗺️',
+    title: 'خريطة أحياء ومجمعات البصرة',
+    tag: '73+ حياً ومجمعاً',
+    desc: 'أسعار حقيقية ومعلنة مباشرة على أحياء البصرة الصغيرة ومجمعاتها بدون كلمة السعر عالخاص.',
+    href: '/explore',
   },
   {
-    icon: '🗺️',
-    title: 'خريطة كل شبر بالبصرة',
-    tag: 'إيجار • بيع • أراضي',
-    desc: 'أسعار حقيقية ومعلنة مباشرة على شوارع ومجمعات البصرة بدون كلمة السعر عالخاص.',
-    href: '/explore',
+    icon: '🧮',
+    title: 'حاسبة البناء والترميم الفورية',
+    tag: 'مجانية 100%',
+    desc: 'احسب تكلفة الهيكل أو تسليم المفتاح أو الترميم والطاقة الشمسية بأسعار سوق البصرة الحقيقية.',
+    href: '/services',
   },
   {
     icon: '🛡️',
     title: 'شبكة الثقة (فحص السند والسعر)',
     tag: 'فحص أولي مجاني',
-    desc: 'ارفع صورة السند وأدخل السعر لتعرف مؤشر الخطورة (Risk Score) وتطلب تقرير أمان ميداني قبل العربون.',
+    desc: 'ارفع تفاصيل السند والسعر لتعرف مؤشر الخطورة (Risk Score) قبل دفع العربون.',
     href: '/verify',
   },
   {
     icon: '📊',
     title: 'مؤشر أسعار البصرة 2026',
     tag: 'نتيجة بـ 30 ثانية',
-    desc: 'اعرف النطاق السعري العادل لبيتك أو شقتك حسب المنطقة ونوع السند ومتوسط الإيجار الفعلي.',
+    desc: 'اعرف النطاق السعري العادل لبيتك أو قطعتك حسب الحي ونوع السند ومتوسط السوق الفعلي.',
     href: '/ai-advisor',
   },
 ];
@@ -218,7 +275,7 @@ export default function HomePage() {
   const [serviceKey, setServiceKey] = useState<ServiceKey>('finishing');
   const [quantity, setQuantity] = useState<number>(SERVICE_CONFIGS.finishing.defaultQty);
   const [tier, setTier] = useState<QualityTier>('standard');
-  const [district, setDistrict] = useState<string>('الجزائر');
+  const [district, setDistrict] = useState<string>('شط العرب - الأكوات الثالثة');
 
   useEffect(() => {
     let active = true;
@@ -227,10 +284,9 @@ export default function HomePage() {
     supabase
       .from('market_listings')
       .select(
-        'id,title,listing_type,district,property_category,area_sqm,rooms,price,currency,price_period,image_url,is_vip'
+        'id,title,listing_type,district,property_category,area_sqm,rooms,price,currency,price_period,image_url'
       )
       .eq('status', 'active')
-      .order('is_vip', { ascending: false })
       .order('created_at', { ascending: false })
       .limit(6)
       .then(({ data, error }) => {
@@ -260,7 +316,10 @@ export default function HomePage() {
   };
 
   const calcResult = useMemo(() => {
-    const safeQty = Math.max(currentService.minQty, Math.min(currentService.maxQty, Number(quantity) || currentService.defaultQty));
+    const safeQty = Math.max(
+      currentService.minQty,
+      Math.min(currentService.maxQty, Number(quantity) || currentService.defaultQty)
+    );
     const baseIqd = safeQty * currentService.rates[tier];
     const minIqd = Math.round(baseIqd * 0.85);
     const maxIqd = Math.round(baseIqd * 1.15);
@@ -271,9 +330,9 @@ export default function HomePage() {
 
   const calculatorWaUrl = useMemo(() => {
     const msg = [
-      'السلام عليكم فريق عقار مَخْرَج — البصرة، استخدمت حاسبة التكلفة وأريد 3 عروض أسعار دقيقة مجاناً:',
+      'السلام عليكم فريق عقار مَخْرَج — البصرة، استخدمت حاسبة التكلفة وأريد تسعيرة دقيقة وكشف موقعي مجاني:',
       `• نوع العمل: ${currentService.label}`,
-      `• المنطقة: ${district}`,
+      `• الحي الصغير / المنطقة: ${district}`,
       `• المساحة / الحجم: ${calcResult.safeQty} ${currentService.unitShort}`,
       `• المستوى المطلوب: ${TIER_LABELS[tier].title}`,
       `• التقدير الأولي بالحاسبة: ${formatIqdRangeValue(calcResult.minIqd)} – ${formatIqdRangeValue(calcResult.maxIqd)} د.ع`,
@@ -281,8 +340,16 @@ export default function HomePage() {
     return `https://wa.me/${cleanWhatsApp}?text=${encodeURIComponent(msg)}`;
   }, [cleanWhatsApp, currentService, district, calcResult, tier]);
 
-  const waVoiceUrl = `https://wa.me/${cleanWhatsApp}?text=${encodeURIComponent(
-    'السلام عليكم فريق عقار مخرج بالبصرة، أريد استشارة سريعة حول عقار أو خدمة:'
+  const waSubdistrictRequestUrl = `https://wa.me/${cleanWhatsApp}?text=${encodeURIComponent(
+    'السلام عليكم فريق عقار مخرج بالبصرة، أبحث عن عقار في حي صغير محدد أو مجمع سكني بالبصرة وأرجو من فريقكم الميداني توفير أفضل العروض المناسبة لميزانيتي.'
+  )}`;
+
+  const waOfficePartnerUrl = `https://wa.me/${cleanWhatsApp}?text=${encodeURIComponent(
+    'السلام عليكم إدارة عقار مخرج بالبصرة، نحن مكتب عقار / إدارة مجمع سكني ونرغب بالانضمام والنشر على خريطة أحياء البصرة مجاناً 100% لمدة 3 أشهر.'
+  )}`;
+
+  const waDirectUrl = `https://wa.me/${cleanWhatsApp}?text=${encodeURIComponent(
+    'السلام عليكم فريق عقار مخرج بالبصرة، أريد استشارة سريعة حول عقار أو خدمة بناء وترميم:'
   )}`;
 
   const formatPrice = (item: MarketListing) => {
@@ -308,14 +375,19 @@ export default function HomePage() {
 
       <HomeHeroWithMap />
 
-      {/* 2) INSTANT BASRA COST CALCULATOR (MATCHES AD PROMISE DIRECTLY) */}
-      <section id="calculator" className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-10">
+      {/* 2) INSTANT BASRA COST CALCULATOR (CASE 6) */}
+      <section
+        id="calculator"
+        className="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-10"
+      >
         <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden">
           <div className="bg-slate-900 text-white px-5 sm:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="inline-flex items-center gap-2 text-amber-400 text-xs font-black mb-1">
                 <span>🧮 حاسبة التكلفة الفورية — البصرة 2026</span>
-                <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">مجانية 100%</span>
+                <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
+                  مجانية 100%
+                </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black">
                 اعرف التكلفة التقريبية لبيتك قبل ما يسعّرلك أي مقاول!
@@ -325,14 +397,13 @@ export default function HomePage() {
               href="/services"
               className="text-xs sm:text-sm font-extrabold text-amber-300 hover:text-amber-200 underline shrink-0"
             >
-              فتح صفحة الخدمات الكاملة (/services) ←
+              فتح صفحة حاسبة البناء والترميم الكاملة ←
             </Link>
           </div>
 
           <div className="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* INPUT CONTROLS */}
             <div className="lg:col-span-7 space-y-5">
-              {/* SERVICE TYPE CHIPS */}
               <div>
                 <label className="block text-xs sm:text-sm font-black text-slate-800 mb-2.5">
                   1. اختر نوع العمل المطلوب:
@@ -358,7 +429,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* QUANTITY + DISTRICT */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
                   <div className="flex items-center justify-between mb-2">
@@ -394,7 +464,7 @@ export default function HomePage() {
 
                 <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between">
                   <label htmlFor="calc-district" className="text-xs font-black text-slate-700 mb-2">
-                    3. المنطقة بالبصرة:
+                    3. الحي الصغير / المجمع بالبصرة:
                   </label>
                   <select
                     id="calc-district"
@@ -402,19 +472,22 @@ export default function HomePage() {
                     onChange={(e) => setDistrict(e.target.value)}
                     className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
                   >
-                    {BASRA_DISTRICTS.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
+                    {BASRA_DISTRICT_GROUPS.map((grp) => (
+                      <optgroup key={grp.group} label={grp.group}>
+                        {grp.items.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                   <p className="text-[11px] text-slate-500 mt-2">
-                    نختارلك شركات ومقاولين يشتغلون فعلياً داخل منطقتك.
+                    يُحوَّل طلبك لمدير عملياتنا ومقاولنا المعتمد بالبصرة لترتيب الكشف الموقعي.
                   </p>
                 </div>
               </div>
 
-              {/* QUALITY TIER */}
               <div>
                 <label className="block text-xs sm:text-sm font-black text-slate-800 mb-2.5">
                   4. مستوى الكرستة والشغل:
@@ -446,22 +519,25 @@ export default function HomePage() {
 
             {/* LIVE ESTIMATE RESULT BOX */}
             <div className="lg:col-span-5 bg-slate-950 text-white rounded-3xl p-5 sm:p-6 border border-emerald-500/35 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full">
                   التكلفة التقديرية (نطاق ±15%)
                 </span>
-                <span className="text-xs text-slate-400 font-bold">📍 {district}</span>
+                <span className="text-xs text-slate-400 font-bold truncate">📍 {district}</span>
               </div>
 
               <div className="bg-white/5 border border-white/10 rounded-2xl p-4 text-center">
                 <div className="text-xs text-slate-300 mb-1">
-                  {currentService.label} • {calcResult.safeQty} {currentService.unitShort} ({TIER_LABELS[tier].title})
+                  {currentService.label} • {calcResult.safeQty} {currentService.unitShort} (
+                  {TIER_LABELS[tier].title})
                 </div>
                 <div className="text-2xl sm:text-3xl font-black text-amber-400 tracking-tight">
-                  {formatIqdRangeValue(calcResult.minIqd)} – {formatIqdRangeValue(calcResult.maxIqd)} د.ع
+                  {formatIqdRangeValue(calcResult.minIqd)} – {formatIqdRangeValue(calcResult.maxIqd)}{' '}
+                  د.ع
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-emerald-300 mt-1.5">
-                  ≈ ${calcResult.minUsd.toLocaleString('en-US')} – ${calcResult.maxUsd.toLocaleString('en-US')} دولار أمريكي
+                  ≈ ${calcResult.minUsd.toLocaleString('en-US')} – $
+                  {calcResult.maxUsd.toLocaleString('en-US')} دولار أمريكي
                 </div>
               </div>
 
@@ -484,39 +560,39 @@ export default function HomePage() {
                   }
                   className="block w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 px-4 rounded-2xl text-sm shadow-lg transition"
                 >
-                  💬 استلم عروض أسعار تنافسية بالواتساب (مجاناً)
+                  💬 اطلب تسعيرة دقيقة وكشف موقعي بالواتساب (مجاناً)
                 </a>
                 <Link
                   href="/services"
                   className="block w-full text-center bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold py-3 px-4 rounded-2xl text-xs sm:text-sm transition"
                 >
-                  سجّل طلبك التفصيلي في صفحة الخدمات ←
+                  سجّل طلبك التفصيلي في صفحة البناء والمقاولات ←
                 </Link>
               </div>
 
               <div className="border-t border-white/10 pt-3 grid grid-cols-3 gap-2 text-center text-[10px] sm:text-[11px] text-slate-300 font-bold">
-                <div>1. ترسل المواصفات</div>
-                <div>2. نقارن 3 شركات</div>
-                <div>3. تختار بلا عمولة</div>
+                <div>1. تحسب التكلفة</div>
+                <div>2. كشف ميداني مجاني</div>
+                <div>3. تنفيذ مضمون بالبصرة</div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3) FREE TOOLS + TWO FLAGSHIP MARKET GAPS (SNAGGING + GROUP BUYING) */}
+      {/* 3) FREE TOOLS + TWO CORE VALUE PILLARS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
           <div>
             <span className="text-emerald-700 font-black text-xs uppercase tracking-wider bg-emerald-100 px-3 py-1 rounded-full">
-              منظومة الحماية والأدوات الذكية
+              أدوات مجانية 100% لأهل البصرة
             </span>
             <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
               أدواتك الذكية قبل ما تنطي دينار واحد
             </h2>
           </div>
-          <Link href="/pricing" className="text-sm font-extrabold text-emerald-700 hover:underline">
-            قارن بين المجاني وباقات PRO وVIP ←
+          <Link href="/explore" className="text-sm font-extrabold text-emerald-700 hover:underline">
+            تصفح الـ 73 حياً ومجمعاً على الخريطة ←
           </Link>
         </div>
 
@@ -546,13 +622,13 @@ export default function HomePage() {
           ))}
         </div>
 
-        {/* FLAGSHIP GRID: SNAGGING + GROUP BUYING */}
+        {/* FLAGSHIP GRID: SMALL SUBDISTRICT/COMPLEX SOURCING + FREE 3-MONTH LISTINGS */}
         <div className="mt-7 grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* FLAGSHIP 1: PROPERTY SNAGGING */}
+          {/* PILLAR 1: CASE 2 & 3 — SUBDISTRICT & COMPLEX FIELD SOURCING */}
           <div className="bg-slate-950 text-white rounded-3xl overflow-hidden border border-emerald-500/35 shadow-2xl relative flex flex-col justify-between">
             <img
               src="/images/buyer-iraq.jpg"
-              alt="الفحص الهندسي واستلام العقارات قبل الشراء في البصرة"
+              alt="طلب عقار في حي صغير أو مجمع سكني بالبصرة"
               loading="lazy"
               className="absolute inset-0 w-full h-full object-cover opacity-20"
             />
@@ -562,50 +638,54 @@ export default function HomePage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-black bg-emerald-400 text-slate-950 px-3 py-1 rounded-full">
-                    📐 الفحص الهندسي قبل الشراء — Snagging
+                    🎯 خدمة البحث الميداني بالبصرة
                   </span>
                   <span className="text-[11px] font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 rounded-full">
-                    البصرة • بغداد • أربيل
+                    أحياء صغيرة • مجمعات سكنية
                   </span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black leading-snug">
-                  اكشف عيوب البيت المخفية قبل ما تنطي العربون
+                  ما لقيت طلبك عالخريطة؟ نجيبلك العروض من قلب الحي الصغير!
                 </h3>
                 <p className="text-slate-300 text-sm leading-relaxed">
-                  فحص بأجهزة متقدمة (كاميرا حرارية، مقياس رطوبة، وميزان ليزر) لكشف التسريبات وضعف
-                  العزل والكهرباء وتفريغ البورسلين، مع تقرير مصوّر يجبر المطور على الإصلاح أو يخفض السعر.
+                  حدد اسم الحي الصغير أو المقاطعة (مثل الأكوات الثانية والثالثة، حي الموظفين، كوت
+                  الحجاج، دور الضباط، حي بغداد) أو المجمع السكني المطلوب، وفريقنا الميداني يتواصل
+                  مباشرة مع مكاتب المنطقة ويوفرلك أنسب العروض الحقيقية لميزانيتك.
                 </p>
                 <div className="flex flex-wrap gap-2 text-[11px] font-bold text-slate-200">
-                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">🌡️ تصوير حراري بدون تكسير</span>
-                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">⚡ فحص أحمال السبالت</span>
-                  <span className="bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2.5 py-1 rounded-lg">
-                    🛡️ خصم 30% مع باقة درع المشتري
+                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">📍 بحث دقيق بالحي الصغير</span>
+                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">🏗️ مجمعات كاش وأقساط</span>
+                  <span className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-lg">
+                    ✓ متابعة مباشرة مع فريقنا بالبصرة
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5">
-                <Link
-                  href="/services/snagging"
+                <a
+                  href={waSubdistrictRequestUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackMetaEvent('Lead', { source: 'home_pillar_subdistrict_search' })}
                   className="flex-1 text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-3.5 px-4 rounded-2xl text-sm shadow-lg transition"
                 >
-                  احسب تكلفة الفحص واحجز ←
-                </Link>
+                  💬 دز طلبك الآن لفريقنا بالبصرة ←
+                </a>
                 <Link
-                  href="/services/snagging#sample-report"
+                  href="/explore"
                   className="text-center bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold py-3.5 px-4 rounded-2xl text-xs sm:text-sm transition"
                 >
-                  نموذج التقرير
+                  تصفح الخريطة
                 </Link>
               </div>
             </div>
           </div>
 
-          {/* FLAGSHIP 2: GROUP BUYING CONVOYS */}
+          {/* PILLAR 2: FREE 3-MONTH LAUNCH FOR OWNERS, OFFICES & COMPLEXES */}
           <div className="bg-slate-950 text-white rounded-3xl overflow-hidden border border-amber-400/45 shadow-2xl relative flex flex-col justify-between">
             <img
               src="/images/vip-iraq.jpg"
-              alt="أفواج الشراء الجماعي للعقارات والمجمعات السكنية في البصرة"
+              alt="النشر المجاني لمدة 3 أشهر للمكاتب والمجمعات والملاك في البصرة"
               loading="lazy"
               className="absolute inset-0 w-full h-full object-cover opacity-20"
             />
@@ -615,40 +695,44 @@ export default function HomePage() {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-black bg-amber-400 text-slate-950 px-3 py-1 rounded-full">
-                    🤝 جديد • أفواج الشراء الجماعي بالبصرة
+                    🏢 للمكاتب والمجمعات والملاك المباشرين
                   </span>
                   <span className="text-[11px] font-extrabold text-amber-300 bg-amber-400/15 border border-amber-400/30 px-2.5 py-1 rounded-full">
-                    حجز مجاني بدون التزام
+                    0 دينار مقدم • بدون اشتراكات
                   </span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black leading-snug">
-                  لا تشتري بسعر المفرد.. اشتري بسعر الجملة ووفّر 12% - 15%
+                  انشر عقاراتك على خريطة أحياء البصرة مجاناً 100% لمدة 3 أشهر!
                 </h3>
                 <p className="text-slate-300 text-sm leading-relaxed">
-                  نجمع 8 إلى 12 مشترياً جاداً في فوج واحد لندخل على المطورين بقوة شرائية تتجاوز
-                  المليون دولار وننتزع خصماً حقيقياً يصل إلى 15,000$ على الوحدة مع فحص السند والبناء.
+                  ألغينا كل الاشتراكات والرسوم المقدمة. دزّلنا عروضك (صورة + الحي الصغير + السعر)
+                  ونثبّتها فوراً على الخريطة، وفريقنا الميداني بالبصرة ينسّق وياك المشترين الجادين
+                  فقط ويطابق طلبات السوق مباشرة.
                 </p>
                 <div className="flex flex-wrap gap-2 text-[11px] font-bold text-slate-200">
-                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">🏢 شقق مجمعات البصرة</span>
-                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">🏡 دور شط العرب</span>
+                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">🗺️ ظهور دقيق بالحي الصغير</span>
+                  <span className="bg-white/10 px-2.5 py-1 rounded-lg">🤝 مطابقة تلقائية مع المشترين</span>
                   <span className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-lg">
-                    💰 0 د.ع رسوم تسجيل المقعد
+                    💰 0 د.ع رسوم نشر لمدة 3 أشهر
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5">
-                <Link
-                  href="/group-buying"
+                <a
+                  href={waOfficePartnerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackMetaEvent('Lead', { source: 'home_pillar_free_3m_partner' })}
                   className="flex-1 text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-3.5 px-4 rounded-2xl text-sm shadow-lg transition"
                 >
-                  تصفح الأفواج واحسب توفيرك ←
-                </Link>
+                  💬 أرسل عروضك وانشرها مجاناً ←
+                </a>
                 <Link
-                  href="/group-buying#join-group-form"
+                  href="/add"
                   className="text-center bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold py-3.5 px-4 rounded-2xl text-xs sm:text-sm transition"
                 >
-                  احجز مقعدك
+                  إضافة عقار
                 </Link>
               </div>
             </div>
@@ -663,7 +747,7 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
               <div>
                 <span className="text-amber-700 font-black text-xs bg-amber-100 px-3 py-1 rounded-full">
-                  🗺️ خريطة البصرة الحية
+                  🗺️ خريطة أحياء البصرة الحية
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
                   أحدث العقارات والإيجارات والأراضي بأسعار معلنة
@@ -713,11 +797,6 @@ export default function HomePage() {
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                       />
                       <div className="absolute top-3 right-3 flex gap-1.5">
-                        {item.is_vip && (
-                          <span className="bg-amber-400 text-slate-950 text-xs font-black px-3 py-1 rounded-full shadow">
-                            ★ VIP مثبّت
-                          </span>
-                        )}
                         <span className="bg-slate-900/85 text-white text-xs font-bold px-3 py-1 rounded-full">
                           📍 {item.district}
                         </span>
@@ -744,14 +823,14 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 5) THREE VISUAL CARDS (BUYER / SELLER / VIP PRO) */}
+      {/* 5) THREE VISUAL CARDS (BUYER / SELLER / OFFICES & COMPLEXES) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
           <span className="text-slate-700 font-black text-xs bg-slate-200 px-3 py-1 rounded-full">
-            حلول ذكية لكل أطراف السوق العراقي
+            مسارات متكاملة لكل أطراف سوق البصرة
           </span>
           <h2 className="text-2xl sm:text-4xl font-black text-slate-900 mt-3">
-            مسارات مصمّمة لثقافة البصرة.. ومبنية للتوسع بالعراق
+            منظومة عملية تخدم المشتري والمالك والمكاتب بوضوح كامل
           </h2>
         </div>
 
@@ -761,30 +840,30 @@ export default function HomePage() {
             <div className="relative h-52 sm:h-56 overflow-hidden">
               <img
                 src="/images/buyer-iraq.jpg"
-                alt="خدمات المشتري والمستأجر والمغترب في البصرة"
+                alt="خدمات المشتري والمستأجر في البصرة"
                 loading="lazy"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
               <div className="absolute bottom-4 right-4 left-4 text-white">
                 <span className="text-xs font-black bg-emerald-500 text-slate-950 px-2.5 py-1 rounded-full">
-                  للمشتري والمستأجر والمغترب
+                  للمشتري والمستأجر
                 </span>
-                <h3 className="text-xl font-black mt-2">اشتري وأجّر بأمان كامل</h3>
+                <h3 className="text-xl font-black mt-2">اشتري وأجّر بالحي الصغير وبسعر معلن</h3>
               </div>
             </div>
             <div className="p-6 flex-1 flex flex-col justify-between">
               <ul className="space-y-2.5 text-sm text-slate-700 font-medium mb-6">
-                <li>✓ <strong>الفحص الهندسي قبل الاستلام:</strong> كاميرا حرارية ورطوبة وليزر + تقرير مصوّر.</li>
-                <li>✓ <strong>تقرير الأمان القانوني:</strong> تدقيق السند والميدان قبل دفع العربون.</li>
-                <li>✓ <strong>أفواج الشراء الجماعي:</strong> خصم 12% - 15% مباشرة من المطورين.</li>
-                <li>✓ <strong>فرص التنازل:</strong> شقق أقساط أقل من سعر الشركة المطورة اليوم.</li>
+                <li>✓ <strong>خريطة الأحياء الصغيرة:</strong> تصفّح العقارات بأسعارها الحقيقية بدون «السعر عالخاص».</li>
+                <li>✓ <strong>بحث ميداني مخصص:</strong> ما لقيت طلبك؟ فريقنا يجيبلك العروض من مكاتب الحي الصغير.</li>
+                <li>✓ <strong>مجمعات البصرة السكنية:</strong> تنسيق مباشر لعروض الكاش والأقساط والإيجار.</li>
+                <li>✓ <strong>فحص السند والسعر:</strong> تحقق مبدئي مجاني قبل دفع العربون عبر شبكة الثقة.</li>
               </ul>
               <Link
-                href="/services/snagging"
+                href="/explore"
                 className="block text-center bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3.5 rounded-2xl text-sm transition"
               >
-                اطلب الفحص الهندسي ودرع المشتري ←
+                افتح خريطة أحياء البصرة ←
               </Link>
             </div>
           </div>
@@ -803,55 +882,58 @@ export default function HomePage() {
                 <span className="text-xs font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-full">
                   لصاحب العقار والبائع
                 </span>
-                <h3 className="text-xl font-black mt-2">بيع وأجّر وراوس بخصوصية تامة</h3>
+                <h3 className="text-xl font-black mt-2">اعرض وبيع وراوس مجاناً وبخصوصية</h3>
               </div>
             </div>
             <div className="p-6 flex-1 flex flex-col justify-between">
               <ul className="space-y-2.5 text-sm text-slate-700 font-medium mb-6">
-                <li>✓ <strong>البيع الصامت (0% عمولة):</strong> بيع أو تنازل بدون نشر رقمك للفضوليين.</li>
-                <li>✓ <strong>الأقساط الآمنة بين الأفراد:</strong> حوّل بيتك الكاش إلى بيع بالتقسيط محمي قانونياً.</li>
-                <li>✓ <strong>المراوس الذكي:</strong> بدّل شقتك أو بيتك أو سيارتك بسرية ومطابقة ذكية.</li>
-                <li>✓ <strong>جهّزها وأجّرها:</strong> رمّم شقتك القديمة عبر شركاتنا وضاعف إيجارها للشركات.</li>
+                <li>✓ <strong>نشر مجاني 100% (3 أشهر):</strong> ثبّت بيتك أو قطعتك على الخريطة بدون أي رسوم مقدمة.</li>
+                <li>✓ <strong>مطابقة تلقائية مع المشترين:</strong> نربط عقارك فوراً بطلبات الشراء المفتوحة بنفس الحي.</li>
+                <li>✓ <strong>المراوس الذكي السري:</strong> بدّل شقتك أو بيتك بخصوصية وبدون كشف رقمك للفضوليين.</li>
+                <li>✓ <strong>ترميم وتأهيل قبل البيع:</strong> احسب تكلفة الترميم لرفع قيمة عقارك وإيجاره.</li>
               </ul>
               <Link
                 href="/add"
                 className="block text-center bg-slate-900 hover:bg-slate-800 text-white font-black py-3.5 rounded-2xl text-sm transition"
               >
-                اعرض عقارك أو شقتك مجاناً ←
+                اعرض عقارك مجاناً الآن ←
               </Link>
             </div>
           </div>
 
-          {/* VIP & PRO CARD */}
+          {/* OFFICES & COMPLEXES CARD */}
           <div className="bg-slate-950 text-white rounded-3xl overflow-hidden border border-amber-500/40 shadow-xl flex flex-col">
             <div className="relative h-52 sm:h-56 overflow-hidden">
               <img
                 src="/images/vip-iraq.jpg"
-                alt="نادي النخبة والمكاتب العقارية والشركات في البصرة"
+                alt="للمكاتب العقارية وإدارات المجمعات السكنية في البصرة"
                 loading="lazy"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
               <div className="absolute bottom-4 right-4 left-4">
                 <span className="text-xs font-black bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 px-2.5 py-1 rounded-full">
-                  PRO & VIP ELITE
+                  نشر مجاني 3 أشهر
                 </span>
-                <h3 className="text-xl font-black mt-2">للمكاتب والشركات ومستثمري الكاش</h3>
+                <h3 className="text-xl font-black mt-2">لمكاتب العقار وإدارات المجمعات</h3>
               </div>
             </div>
             <div className="p-6 flex-1 flex flex-col justify-between">
               <ul className="space-y-2.5 text-sm text-slate-200 font-medium mb-6">
-                <li>★ <strong>شبكة المكاتب السرية (Blind MLS):</strong> طابق طلباتك مع مكاتب البصرة بحفظ عمولة 50/50.</li>
-                <li>★ <strong>غرفة اللقطات (مزاد 72 ساعة):</strong> اقتنص عقارات أقل من السوق بـ 15% - 20% كاش.</li>
-                <li>★ <strong>أفواج الشراء الجماعي:</strong> خصم جملة حصري 12% - 15% من المطورين.</li>
-                <li>★ <strong>سكن الشركات الأجنبية (B2B):</strong> عقود رسمية وفواتير لشركات النفط والفاو.</li>
+                <li>★ <strong>0 دينار اشتراك مقدم:</strong> اعرض عقارات مكتبك على خريطة حيّك الصغير مجاناً 3 أشهر.</li>
+                <li>★ <strong>شراكة وتقاسم صفقات:</strong> نوصل لك طلبات المشترين الجادين في منطقتك مباشرة عبر فريقنا.</li>
+                <li>★ <strong>تثبيت المجمعات السكنية:</strong> عرض واضح لوحدات الكاش والأقساط بدون تشتيت.</li>
+                <li>★ <strong>متابعة ميدانية منظمة:</strong> تحديث فوري للعروض المباعة لضمان مصداقية مكتبك.</li>
               </ul>
-              <Link
-                href="/pricing"
+              <a
+                href={waOfficePartnerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackMetaEvent('Lead', { source: 'home_card_office_free_3m' })}
                 className="block text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-3.5 rounded-2xl text-sm transition"
               >
-                استكشف باقات PRO وVIP Elite ←
-              </Link>
+                انضم مجاناً عبر واتساب البصرة ←
+              </a>
             </div>
           </div>
         </div>
@@ -900,32 +982,33 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7) SAAS PRICING BANNER */}
+      {/* 7) FREE 3-MONTH LAUNCH & DIRECT COORDINATION BANNER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <div className="bg-gradient-to-l from-emerald-700 via-emerald-800 to-slate-950 rounded-3xl p-7 sm:p-12 text-white shadow-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-7">
           <div className="max-w-2xl">
             <span className="inline-block bg-amber-400 text-slate-950 font-black text-xs px-3 py-1 rounded-full mb-3">
-              نظام الباقات والعضويات — سوبر كي
+              إطلاق خريطة أحياء البصرة — مجاناً 100% لمدة 3 أشهر
             </span>
             <h2 className="text-2xl sm:text-4xl font-black leading-tight">
-              مجاني للمواطن.. وأدوات ربح مضاعفة للمكاتب والشركات والمستثمرين
+              مجاني للمواطن.. ومجاني 3 أشهر للمكاتب والمجمعات بدون أي رسوم مقدمة
             </h2>
             <p className="text-emerald-100 mt-3 text-sm sm:text-base">
-              ابدأ مجاناً اليوم، أو فعّل دبوس VIP الذهبي بـ 25 ألف دينار، أو اشترك بباقة PRO وVIP Elite بخصم 25% للاشتراك السنوي.
+              سواء كنت تبحث عن بيت أو قطعة أرض بحي صغير، أو تريد حساب تكلفة البناء والترميم، أو
+              عرض عقارك ومكتبك على الخريطة — فريقنا الميداني بالبصرة يتابع وياك خطوة بخطوة.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 shrink-0 w-full lg:w-auto">
             <Link
-              href="/pricing"
+              href="/explore"
               className="w-full sm:w-auto text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-7 py-4 rounded-2xl text-base shadow-lg transition"
             >
-              شاهد الباقات والأسعار ←
+              افتح خريطة أحياء البصرة ←
             </Link>
             <a
-              href={waVoiceUrl}
+              href={waDirectUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackMetaEvent('Contact', { source: 'pricing_banner_whatsapp' })}
+              onClick={() => trackMetaEvent('Contact', { source: 'bottom_banner_whatsapp' })}
               className="w-full sm:w-auto text-center bg-white/15 hover:bg-white/25 border border-white/30 text-white font-extrabold px-6 py-4 rounded-2xl text-base transition"
             >
               راسلنا واتساب مباشر
@@ -953,34 +1036,80 @@ export default function HomePage() {
                 </div>
               </div>
               <p className="text-sm leading-relaxed max-w-md mb-3">
-                المرجع الجريء للحقيقة والأمان العقاري في البصرة والعراق. نبني الثقة بالشفافية المطلقة، الفحص الهندسي وفحص السند قبل العربون، وتمكين المكاتب والشركات الموثقة.
+                خريطة أحياء ومجمعات البصرة بأسعار واضحة ومعلنة، وحاسبة تكلفة البناء والترميم
+                الفورية مع متابعة ميدانية مباشرة داخل البصرة.
               </p>
               <p className="text-[11px] text-slate-500 leading-relaxed max-w-md">
-                تنويه مهني: الأرقام الناتجة عن حاسبة التكلفة استرشادية وفق متوسطات سوق البصرة وتخضع للكشف الميداني وجدول الكميات. دور المنصة هو المقارنة والتحقق المبدئي، ويكون التعاقد والضمان التنفيذي مباشراً مع الجهة المنفذة ما لم يُطلب إشراف هندسي مستقل.
+                تنويه مهني: الأرقام الناتجة عن حاسبة التكلفة استرشادية وفق متوسطات سوق البصرة وتخضع
+                للكشف الميداني وجدول الكميات.
               </p>
             </div>
             <div>
               <div className="text-white font-extrabold text-sm mb-3">الأدوات والمنصة</div>
               <ul className="space-y-2 text-sm">
-                <li><a href="#calculator" className="hover:text-amber-300 text-amber-300 font-bold">حاسبة التكلفة الفورية</a></li>
-                <li><Link href="/services" className="hover:text-emerald-400">شركات البناء والمقاولات (3 عروض)</Link></li>
-                <li><Link href="/explore" className="hover:text-emerald-400">خريطة كل شبر بالبصرة</Link></li>
-                <li><Link href="/services/snagging" className="hover:text-amber-400 text-amber-300 font-bold">الفحص الهندسي قبل الشراء</Link></li>
-                <li><Link href="/verify" className="hover:text-emerald-400">شبكة الثقة (فحص السند)</Link></li>
-                <li><Link href="/ai-advisor" className="hover:text-emerald-400">مؤشر أسعار البصرة 2026</Link></li>
+                <li>
+                  <Link href="/explore" className="hover:text-emerald-400 text-emerald-400 font-bold">
+                    خريطة أحياء ومجمعات البصرة
+                  </Link>
+                </li>
+                <li>
+                  <a href="#calculator" className="hover:text-amber-300 text-amber-300 font-bold">
+                    حاسبة البناء والترميم الفورية
+                  </a>
+                </li>
+                <li>
+                  <Link href="/services" className="hover:text-emerald-400">
+                    بناء ومقاولات بالبصرة
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/verify" className="hover:text-emerald-400">
+                    شبكة الثقة (فحص السند)
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/ai-advisor" className="hover:text-emerald-400">
+                    مؤشر أسعار البصرة 2026
+                  </Link>
+                </li>
               </ul>
             </div>
             <div>
-              <div className="text-white font-extrabold text-sm mb-3">فرص وثغرات السوق</div>
+              <div className="text-white font-extrabold text-sm mb-3">مسارات السوق</div>
               <ul className="space-y-2 text-sm">
-                <li><Link href="/group-buying" className="hover:text-amber-400 text-emerald-400 font-bold">أفواج الشراء الجماعي (جديد)</Link></li>
-                <li><Link href="/opportunities" className="hover:text-emerald-400">فرص التنازل والأقساط</Link></li>
-                <li><Link href="/swap" className="hover:text-emerald-400">المراوس الذكي السري</Link></li>
-                <li><Link href="/b2b" className="hover:text-emerald-400">بوابة المطورين والشركات B2B</Link></li>
-                <li><Link href="/pricing" className="hover:text-emerald-400">الباقات والأسعار (SaaS)</Link></li>
                 <li>
-                  <Link href="/privacy" className="hover:text-emerald-400">الخصوصية</Link> •{' '}
-                  <Link href="/terms" className="hover:text-emerald-400">الشروط</Link>
+                  <Link href="/add" className="hover:text-emerald-400 text-emerald-400 font-bold">
+                    اعرض عقارك مجاناً (3 أشهر)
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/opportunities" className="hover:text-emerald-400">
+                    فرص التنازل والأقساط
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/swap" className="hover:text-emerald-400">
+                    المراوس الذكي السري
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/group-buying" className="hover:text-emerald-400">
+                    الشراء الجماعي للمجمعات
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/b2b" className="hover:text-emerald-400">
+                    للمكاتب والمجمعات السكنية
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacy" className="hover:text-emerald-400">
+                    الخصوصية
+                  </Link>{' '}
+                  •{' '}
+                  <Link href="/terms" className="hover:text-emerald-400">
+                    الشروط
+                  </Link>
                 </li>
               </ul>
             </div>
@@ -1001,7 +1130,7 @@ export default function HomePage() {
           <span>🧮 احسب التكلفة</span>
         </a>
         <a
-          href={waVoiceUrl}
+          href={waDirectUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackMetaEvent('Contact', { source: 'mobile_floating_whatsapp' })}
