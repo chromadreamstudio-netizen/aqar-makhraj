@@ -3,19 +3,67 @@
 import { useState } from 'react';
 import Navbar from '../../components/Navbar';
 import { supabase } from '../../lib/supabase';
-import { ADMIN_WHATSAPP, BASRA_DISTRICTS, notifyLead } from '../../lib/basraData';
+import { ADMIN_WHATSAPP, notifyLead } from '../../lib/basraData';
 
-const PARTNER_ZONES = [
-  'كل البصرة',
-  'الجزائر والعشار والمناطق المجاورة',
-  'المجمعات السكنية والطويسة',
-  'الزبير والأقضية الغربية',
-  'شط العرب والتنومة وأبي الخصيب',
-  'أم قصر والفاو',
-  ...BASRA_DISTRICTS.map((d) => d.name).filter(
-    (name) =>
-      !['الجزائر', 'العشار', 'الطويسة', 'الزبير'].includes(name)
-  ),
+const PARTNER_ZONE_GROUPS: { label: string; items: string[] }[] = [
+  {
+    label: '📍 نطاق شامل',
+    items: [
+      'كل البصرة',
+      'شط العرب والتنومة والأكوات وحي الموظفين',
+      'مركز البصرة (الجزائر، العشار، الطويسة، الحكيمية)',
+      'القبلة وحي بغداد والطوبة والنخيلة',
+      'أبو الخصيب (كوت الحجاج، حمدان، الفيروزية، السيمر)',
+      'الزبير والمربد وأم قصر والفاو',
+      'المجمعات السكنية بالبصرة',
+    ],
+  },
+  {
+    label: '🏗️ مجمعات سكنية محددة',
+    items: [
+      'مجمع الأمل السكني',
+      'مجمع النرجس السكني',
+      'مجمع السندباد السكني',
+      'مجمع الجوهرة السكني',
+      'مجمع الرفاه السكني',
+      'مجمع الفرح السكني',
+      'مجمع شط العرب السكني',
+      'مجمع ضفاف البصرة',
+      'مجمع عين البصرة',
+    ],
+  },
+  {
+    label: '📍 أحياء صغيرة ومقاطعات محددة',
+    items: [
+      'شط العرب - الأكوات الثالثة',
+      'شط العرب - الأكوات الثانية',
+      'شط العرب - حي الموظفين',
+      'التنومة',
+      'القبلة - حي بغداد',
+      'الجزائر',
+      'الطويسة',
+      'الحكيمية',
+      'دور الضباط',
+      'البراضعية',
+      'الجنينة',
+      'حي المهندسين',
+      'حي الخضراء',
+      'أبو الخصيب - كوت الحجاج',
+      'أبو الخصيب - الفيروزية',
+      'الزبير - المربد الجديد',
+    ],
+  },
+  {
+    label: '🇮🇶 محافظات التوسع القادمة (قائمة انتظار الشركاء)',
+    items: [
+      'بغداد — قائمة انتظار الانطلاق القادم',
+      'النجف الأشرف — قائمة انتظار الانطلاق القادم',
+      'كربلاء المقدسة — قائمة انتظار الانطلاق القادم',
+      'أربيل — قائمة انتظار الانطلاق القادم',
+      'ذي قار (الناصرية) — قائمة انتظار الانطلاق القادم',
+      'محافظة عراقية أخرى — قائمة انتظار الانطلاق',
+    ],
+  },
 ];
 
 function normalizeIraqiPhone(raw: string): string {
@@ -56,9 +104,9 @@ function trackMetaEvent(
 export default function B2BPage() {
   const [tab, setTab] = useState<'register' | 'login'>('register');
 
-  // تسجيل شريك جديد (مطور عقاري أو مقاول/شركة بناء وترميم/طاقة/مطابخ)
+  // تسجيل شريك جديد (مكتب عقار / إدارة مجمع / مقاول وشركة خدمات)
   const [companyName, setCompanyName] = useState('');
-  const [partnerCategory, setPartnerCategory] = useState('بناء وترميم وإنهاءات');
+  const [partnerCategory, setPartnerCategory] = useState('مكتب عقار / وسيط عقاري');
   const [workDistrict, setWorkDistrict] = useState('كل البصرة');
   const [phone, setPhone] = useState('');
   const [mapsUrl, setMapsUrl] = useState('');
@@ -76,12 +124,20 @@ export default function B2BPage() {
     normalizeIraqiPhone(String(ADMIN_WHATSAPP || '9647726394755')) ||
     '9647726394755';
 
+  const isWaitlistCity = workDistrict.includes('قائمة انتظار');
+
+  const resolvePartnerTier = (cat: string): 'office' | 'developer' | 'contractor' => {
+    if (cat.includes('مكتب عقار')) return 'office';
+    if (cat.includes('مجمع سكني') || cat.includes('مطور')) return 'developer';
+    return 'contractor';
+  };
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
 
     if (!companyName.trim() || !phone.trim()) {
-      setFormError('يرجى إدخال اسم الشركة أو الورشة ورقم الواتساب.');
+      setFormError('يرجى إدخال اسم المكتب أو الشركة ورقم الواتساب.');
       return;
     }
 
@@ -93,6 +149,7 @@ export default function B2BPage() {
 
     setSubmitting(true);
 
+    const tier = resolvePartnerTier(partnerCategory);
     const { error } = await supabase.from('verified_partners').insert([
       {
         company_name: companyName.trim(),
@@ -100,18 +157,22 @@ export default function B2BPage() {
         district: workDistrict,
         phone_number: normalizedPhone,
         google_maps_url: mapsUrl.trim() || null,
+        partner_tier: tier,
+        is_verified: false,
       },
     ]);
 
     if (!error) {
       trackMetaEvent('Lead', {
-        content_name: `b2b_partner_${partnerCategory}`,
+        content_name: `b2b_partner_${tier}`,
         district: workDistrict,
       });
 
       await notifyLead({
-        category: '🏢 تسجيل شريك B2B جديد بالبصرة',
-        summary: `الشركة: ${companyName.trim()} | المجال: ${partnerCategory} | المنطقة: ${workDistrict}`,
+        category: isWaitlistCity
+          ? '🇮🇶 تسجيل شريك لقائمة انتظار المحافظات'
+          : '🏢 تسجيل شريك B2B جديد بالبصرة (3 أشهر مجاناً)',
+        summary: `الجهة: ${companyName.trim()} | التخصص: ${partnerCategory} | النطاق: ${workDistrict}`,
         extra: mapsUrl.trim() ? `الخريطة: ${mapsUrl.trim()}` : 'بدون رابط خريطة',
         phone: normalizedPhone,
       });
@@ -121,7 +182,7 @@ export default function B2BPage() {
       setMapsUrl('');
     } else {
       setFormError(
-        'رقم الهاتف مسجّل مسبقاً أو حدث خطأ تقني. يمكنك التواصل معنا مباشرة على الواتساب لتفعيل حسابك.'
+        'رقم الهاتف مسجّل مسبقاً أو حدث خطأ تقني. يمكنك التواصل معنا مباشرة على الواتساب لتفعيل حسابك ونشر عروضك مجاناً.'
       );
     }
     setSubmitting(false);
@@ -147,14 +208,14 @@ export default function B2BPage() {
       <section className="bg-slate-950 text-white py-14 px-4">
         <div className="max-w-5xl mx-auto text-center space-y-4">
           <span className="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-4 py-1.5 rounded-full text-xs font-extrabold">
-            بوابة الشراكات والأعمال (B2B) — البصرة
+            بوابة الشراكات والأعمال (B2B) — نشر مجاني 100% لمدة 3 أشهر
           </span>
           <h1 className="text-3xl sm:text-5xl font-black leading-tight">
-            نوصلك بزبائن جاهزين للصرف في البصرة..{' '}
-            <span className="text-emerald-400">ومؤهَّلين بعناية وجاهزين للتنفيذ</span>
+            نوصلك بزبائن جادين داخل حيّك بالبصرة..{' '}
+            <span className="text-emerald-400">بدون أي اشتراك أو رسوم مقدمة</span>
           </h1>
           <p className="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-            سواء كنت مطوّراً عقارياً لمجمع سكني، أو مكتباً عقارياً، أو مقاولاً وشركة بناء وترميم، طاقة شمسية، تكييف، أو مطابخ: توقّف عن حرق ميزانيتك على إعلانات تجلب فضوليين واستلم طلبات مؤكّدة جاهزة للتنفيذ.
+            سواء كنت مكتب عقار، إدارة مجمع سكني، أو مقاول وشركة بناء وترميم وطاقة شمسية: ألغينا الاشتراكات المقدمة وفتحنا النشر على خريطة أحياء البصرة مجاناً لمدة 3 أشهر مع متابعة ميدانية منظمة لطلبات المشترين والعملاء.
           </p>
         </div>
       </section>
@@ -162,26 +223,26 @@ export default function B2BPage() {
       <div className="max-w-5xl mx-auto px-4 -mt-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
           <div className="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+            <div className="text-3xl mb-3">🏢</div>
+            <h2 className="text-xl font-black text-slate-900 mb-2">
+              لمكاتب العقار وإدارات المجمعات السكنية
+            </h2>
+            <ul className="space-y-2 text-sm text-slate-600 font-medium">
+              <li>✓ <strong>نشر مجاني 100% لمدة 3 أشهر</strong> على خريطة الـ 73 حياً صغيراً ومجمعاً سكنياً بالبصرة — 0 د.ع مقدم.</li>
+              <li>✓ مطابقة فورية مع طلبات المشترين الجادين في حيّك الصغير والتنسيق المباشر مع مدير عملياتنا بالبصرة.</li>
+              <li>✓ عرض منظم لوحدات الكاش والأقساط والتنازل للمجمعات السكنية بأسعار معلنة وواضحة.</li>
+            </ul>
+          </div>
+
+          <div className="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
             <div className="text-3xl mb-3">🛠️</div>
             <h2 className="text-xl font-black text-slate-900 mb-2">
               للمقاولين وشركات البناء والترميم، الطاقة الشمسية، التكييف والمطابخ
             </h2>
             <ul className="space-y-2 text-sm text-slate-600 font-medium">
-              <li>✓ <strong>0 د.ع مقدم أو اشتراك شهري</strong> - شراكة نجاح بعمولة متفق عليها عند التعاقد واستلام العربون فقط.</li>
-              <li>✓ نتحمل عنك الإعلانات والرد الأولي وفلترة المنطقة والمساحة وموعد المباشرة الفعلي.</li>
-              <li>✓ اتفاقية شراكة تجريبية واضحة ومكتوبة تحفظ حقوق الطرفين وتنظّم الكشف الميداني والتسعير.</li>
-            </ul>
-          </div>
-
-          <div className="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
-            <div className="text-3xl mb-3">🏗️</div>
-            <h2 className="text-xl font-black text-slate-900 mb-2">
-              لمكاتب العقار والمطورين والمجمعات السكنية
-            </h2>
-            <ul className="space-y-2 text-sm text-slate-600 font-medium">
-              <li>✓ حجز مقعد <strong>المكتب المعتمد لمنطقتك</strong> على خريطة البصرة (مقاعد محدودة لكل منطقة).</li>
-              <li>✓ توجيه استفسارات المشترين الجادين بالكاش وطلبات البدائل في منطقتك مباشرة.</li>
-              <li>✓ حل ملفات التنازل والتخارج المنظّم للمجمعات السكنية وتحويل المشترين لمكاتب مبيعاتكم.</li>
+              <li>✓ <strong>0 د.ع مقدم أو اشتراك شهري</strong> — شراكة نجاح بعمولة متفق عليها عند التعاقد واستلام العربون فقط.</li>
+              <li>✓ نتحمل عنك الإعلانات وحساب التكلفة الأولي وفلترة الحي الصغير والمساحة وموعد المباشرة الفعلي.</li>
+              <li>✓ تحويل منظم لطلبات الكشف الميداني والتسعير الجادة فقط عبر فريقنا بالبصرة.</li>
             </ul>
           </div>
         </div>
@@ -198,7 +259,7 @@ export default function B2BPage() {
                 tab === 'register' ? 'bg-slate-900 text-white shadow' : 'text-slate-600'
               }`}
             >
-              تسجيل شركة جديدة (مجاناً)
+              تسجيل مكتب أو شركة (مجاناً)
             </button>
             <button
               type="button"
@@ -219,21 +280,25 @@ export default function B2BPage() {
               <div className="text-center py-6 space-y-4">
                 <div className="text-5xl">✅</div>
                 <h3 className="text-xl font-black text-emerald-700">
-                  تم تسجيل شركتك في شبكة البصرة بنجاح!
+                  {isWaitlistCity
+                    ? 'تم تسجيلكم في قائمة أولوية الانطلاق للمحافظات!'
+                    : 'تم تسجيلكم في شبكة شركاء البصرة مجاناً (3 أشهر)!'}
                 </h3>
-                <p className="text-sm text-slate-600 font-medium">
-                  سيتواصل معك أستاذ حسين من إدارة الشراكات بالبصرة عبر الواتساب لمراجعة التخصص والمناطق وترتيب اتفاقية الشراكة.
+                <p className="text-sm text-slate-600 font-medium leading-relaxed">
+                  {isWaitlistCity
+                    ? 'نركز حالياً على إغلاق العمليات في البصرة، وستكون لكم الأولوية القصوى فور إطلاق محافظتكم.'
+                    : 'سيتواصل معكم فريقنا بالبصرة عبر الواتساب لتفعيل حسابكم واستلام أول دفعة من عروضكم لنشرها مجاناً على الخريطة.'}
                 </p>
                 <a
                   href={`https://wa.me/${cleanAdminWa}?text=${encodeURIComponent(
-                    'السلام عليكم إدارة عقار مَخْرَج بالبصرة، سجلت شركتي في بوابة الشركاء وأرغب بالتنسيق حول شراكة التنفيذ أو حجز منطقتنا بالبصرة.'
+                    `السلام عليكم إدارة عقار مَخْرَج بالبصرة، سجلنا للتو في بوابة الشركاء (${partnerCategory} — ${workDistrict}) ونرغب بتفعيل النشر المجاني لمدة 3 أشهر وإرسال عروضنا.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackMetaEvent('Contact', { source: 'b2b_activate_wa' })}
                   className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-6 py-3 rounded-xl text-sm"
                 >
-                  💬 تسريع التفعيل عبر الواتساب
+                  💬 إرسال أول العروض وتفعيل الحساب عبر الواتساب
                 </a>
               </div>
             ) : (
@@ -246,13 +311,13 @@ export default function B2BPage() {
 
                 <div>
                   <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                    اسم الشركة / المقاول / المطور / الورشة
+                    اسم المكتب العقاري / المجمع / الشركة / المقاول
                   </label>
                   <input
                     required
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="مثال: شركة البصرة للطاقة الشمسية والبناء والترميم"
+                    placeholder="مثال: مكتب النور للعقارات — شط العرب"
                     className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-emerald-600"
                   />
                 </div>
@@ -267,37 +332,48 @@ export default function B2BPage() {
                       onChange={(e) => setPartnerCategory(e.target.value)}
                       className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-emerald-600"
                     >
+                      <option value="مكتب عقار / وسيط عقاري">مكتب عقار / وسيط عقاري</option>
+                      <option value="إدارة مجمع سكني / مطور عقاري">إدارة مجمع سكني / مطور عقاري</option>
                       <option value="بناء وترميم وإنهاءات">بناء وترميم وإنهاءات</option>
                       <option value="بناء هيكل وبتلو ومحلات">بناء هيكل وبتلو ومحلات</option>
                       <option value="طاقة شمسية">طاقة شمسية</option>
                       <option value="تكييف وسبالت">تكييف وسبالت</option>
                       <option value="مطابخ وPVC">مطابخ وPVC</option>
                       <option value="عزل سطوح">عزل سطوح</option>
-                      <option value="مطور عقاري / مجمع سكني">مطور عقاري / مجمع سكني</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                      نطاق العمل بالبصرة
+                      نطاق العمل (الحي أو المحافظة)
                     </label>
                     <select
                       value={workDistrict}
                       onChange={(e) => setWorkDistrict(e.target.value)}
                       className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-sm outline-none focus:border-emerald-600"
                     >
-                      {PARTNER_ZONES.map((zone) => (
-                        <option key={zone} value={zone}>
-                          {zone}
-                        </option>
+                      {PARTNER_ZONE_GROUPS.map((grp) => (
+                        <optgroup key={grp.label} label={grp.label}>
+                          {grp.items.map((zone) => (
+                            <option key={zone} value={zone}>
+                              {zone}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
                   </div>
                 </div>
 
+                {isWaitlistCity && (
+                  <div className="bg-amber-50 border border-amber-200 text-amber-950 text-xs font-bold p-3 rounded-xl leading-relaxed">
+                    🇮🇶 ملاحظة: الإطلاق التشغيلي الحالي مفعّل في محافظة البصرة بالكامل، وتسجيلك هنا يحجز لك أولوية الشراكة التأسيسية فور فتح محافظتك.
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                    رقم واتساب المسؤول في البصرة
+                    رقم واتساب المسؤول
                   </label>
                   <input
                     required
@@ -312,7 +388,7 @@ export default function B2BPage() {
 
                 <div>
                   <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                    رابط مقر الشركة على خرائط جوجل (للتوثيق)
+                    رابط مقر المكتب / الشركة على خرائط جوجل (اختياري للتوثيق)
                   </label>
                   <input
                     type="url"
@@ -328,7 +404,11 @@ export default function B2BPage() {
                   type="submit"
                   className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white font-extrabold py-4 rounded-xl text-sm shadow-lg transition-all"
                 >
-                  {submitting ? 'جاري التسجيل...' : 'انضم لشبكة شركاء البصرة مجاناً ←'}
+                  {submitting
+                    ? 'جاري التسجيل...'
+                    : isWaitlistCity
+                    ? 'احجز أولويتك في قائمة المحافظات القادمة ←'
+                    : 'انضم لشبكة البصرة وانشر مجاناً 3 أشهر ←'}
                 </button>
               </form>
             )

@@ -6,7 +6,6 @@ import Navbar from '../../components/Navbar';
 import { supabase } from '../../lib/supabase';
 import {
   ADMIN_WHATSAPP,
-  BASRA_DISTRICTS,
   USD_TO_IQD_MARKET,
   notifyLead,
 } from '../../lib/basraData';
@@ -106,40 +105,131 @@ const SERVICE_TYPES: Array<{
   },
 ];
 
-const ALL_BASRA_AREAS = Array.from(
-  new Set([
-    ...BASRA_DISTRICTS.map((d) => d.name),
-    'التحسينية',
-    'النجيبية',
-    'مناوي باشا',
-    'مناوي لجم',
-    'كوت الحجاج',
-    'حي الخضراء',
-    'المعقل',
-    'القبلة',
-    'حي الحسين',
-    'كرمة علي',
-    'الهارثة',
-    'أم قصر',
-    'الفاو',
-    'القرنة',
-    'منطقة أخرى بالبصرة',
-  ])
-);
+const SERVICES_DISTRICT_GROUPS: { label: string; items: string[] }[] = [
+  {
+    label: '📍 شط العرب والتنومة',
+    items: [
+      'شط العرب - الأكوات الثالثة',
+      'شط العرب - الأكوات الثانية',
+      'شط العرب - الأكوات الأولى',
+      'شط العرب - حي الموظفين',
+      'شط العرب - الفيحاء',
+      'شط العرب - باب الهوى',
+      'شط العرب - الصالحية',
+      'شط العرب - العجيراوية الشمالية',
+      'شط العرب - مقاطعة الأساتذة',
+      'شط العرب - حي النور',
+      'شط العرب - الكرمة (كرمة علي)',
+      'التنومة',
+    ],
+  },
+  {
+    label: '📍 مركز البصرة',
+    items: [
+      'الجزائر',
+      'العشار',
+      'الطويسة',
+      'البراضعية',
+      'الحكيمية',
+      'دور الضباط',
+      'بريهة',
+      'الجمعيات',
+      'الجبيلة',
+      'الجنينة',
+      'المشراق',
+      'التحسينية',
+      'العباسية',
+      'مناوي لجم',
+      'مناوي باشا',
+      'الأندلس',
+      'الجمهورية',
+      'الأصمعي القديم',
+      'الأصمعي الجديد',
+      'حي الحسين',
+      'الحيانية',
+      'خمسة ميل',
+      'الفنجانية (المعقل)',
+      'المعقل',
+      'الأبلّة',
+      'النجيبية',
+      'الأمن الداخلي',
+      'حي المهندسين',
+      'حي الخضراء',
+      'حي الخليج',
+      'حي القضاء',
+      'حي الكفاءات',
+      'حي الجامعة',
+      'حي النرجس',
+      'توزيع الصحة',
+    ],
+  },
+  {
+    label: '📍 القبلة وأبو الخصيب والزبير والمناطق الأخرى',
+    items: [
+      'القبلة - حي بغداد',
+      'الطوبة والنخيلة',
+      'القبلة',
+      'أبو الخصيب - كوت الحجاج',
+      'أبو الخصيب - حمدان',
+      'أبو الخصيب - مهيجران',
+      'أبو الخصيب - نهر خوز',
+      'أبو الخصيب - الفيروزية',
+      'أبو الخصيب - السيمر',
+      'أبو الخصيب - جيكور',
+      'أبو الخصيب',
+      'الزبير - المربد القديم',
+      'الزبير - المربد الجديد',
+      'الزبير - الدريهمية',
+      'الزبير - الشعيبة',
+      'خور الزبير',
+      'الزبير',
+      'الهارثة',
+      'القرنة',
+      'الدير',
+      'المدينة',
+      'أم قصر',
+      'سفوان',
+      'الفاو',
+    ],
+  },
+  {
+    label: '🏗️ المجمعات السكنية بالبصرة',
+    items: [
+      'مجمع الأمل السكني',
+      'مجمع النرجس السكني',
+      'مجمع السندباد السكني',
+      'مجمع الجوهرة السكني',
+      'مجمع الرفاه السكني',
+      'مجمع الفرح السكني',
+      'مجمع شط العرب السكني',
+      'مجمع ضفاف البصرة',
+      'مجمع عين البصرة',
+      'مجمع أفق البصرة',
+      'مجمع الفردوس السكني',
+      'مجمع بوابة البصرة',
+      'مجمع النخيل السكني',
+      'منطقة أخرى بالبصرة',
+    ],
+  },
+];
 
-const DEFAULT_DISTRICT =
-  BASRA_DISTRICTS[6]?.name || BASRA_DISTRICTS[0]?.name || 'الجزائر';
+const ALL_SERVICES_DISTRICTS = SERVICES_DISTRICT_GROUPS.flatMap((g) => g.items);
+
+const DEFAULT_DISTRICT = 'شط العرب - الأكوات الثالثة';
 
 function getDistrictProfile(districtName: string): DistrictProfile {
   const n = districtName || '';
   if (
     n.includes('مجمع') ||
-    n.includes('مدينة عين') ||
+    n.includes('عين البصرة') ||
     n.includes('الجزائر') ||
     n.includes('العشار') ||
     n.includes('البراضعية') ||
     n.includes('الطويسة') ||
     n.includes('الحكيمية') ||
+    n.includes('دور الضباط') ||
+    n.includes('بريهة') ||
+    n.includes('الجمعيات') ||
     n.includes('مناوي باشا')
   ) {
     return {
@@ -152,8 +242,16 @@ function getDistrictProfile(districtName: string): DistrictProfile {
   if (
     n.includes('شط العرب') ||
     n.includes('التنومة') ||
+    n.includes('الأكوات') ||
+    n.includes('الموظفين') ||
+    n.includes('العجيراوية') ||
+    n.includes('أبو الخصيب') ||
     n.includes('أبي الخصيب') ||
+    n.includes('كوت الحجاج') ||
     n.includes('حمدان') ||
+    n.includes('مهيجران') ||
+    n.includes('السيمر') ||
+    n.includes('الفيروزية') ||
     n.includes('الفاو') ||
     n.includes('أم قصر')
   ) {
@@ -164,7 +262,14 @@ function getDistrictProfile(districtName: string): DistrictProfile {
       engineeringNote: 'تربة عالية الرطوبة والأملاح — يُنصح بإسمنت مقاوم وعزل مضبوط',
     };
   }
-  if (n.includes('الزبير') || n.includes('القرنة')) {
+  if (
+    n.includes('الزبير') ||
+    n.includes('المربد') ||
+    n.includes('الدريهمية') ||
+    n.includes('الشعيبة') ||
+    n.includes('سفوان') ||
+    n.includes('القرنة')
+  ) {
     return {
       zoneKey: 'zubair_west',
       factor: 0.94,
@@ -329,18 +434,9 @@ export default function ServicesPage() {
     if (svc && ok.includes(svc as ServiceId)) setServiceType(svc as ServiceId);
     const d = (p.get('district') || '').trim();
     if (d) {
-      const list = (BASRA_DISTRICTS as unknown[])
-        .map((x) =>
-          typeof x === 'string'
-            ? x
-            : String(
-                (x as { name?: string; label?: string })?.name ||
-                  (x as { label?: string })?.label ||
-                  ''
-              )
-        )
-        .filter(Boolean);
-      const m = list.find((x) => x === d || x.includes(d) || d.includes(x));
+      const m = ALL_SERVICES_DISTRICTS.find(
+        (x) => x === d || x.includes(d) || d.includes(x)
+      );
       if (m) setDistrict(m);
     }
     const a = Number(p.get('area') || 0);
@@ -369,7 +465,6 @@ export default function ServicesPage() {
     const qty = Number(quantity) || 0;
     const districtProfile = getDistrictProfile(district);
 
-    // التحقق من نطاق القياس حسب الخدمة
     if (
       serviceType === 'finishing' ||
       serviceType === 'building' ||
@@ -396,7 +491,6 @@ export default function ServicesPage() {
       }
     }
 
-    // الحساب المباشر بالدينار العراقي (د.ع) حسب متوسطات سوق البصرة
     let baseMinIqd = 0;
     let baseMaxIqd = 0;
     let matShare = 0.62;
@@ -549,7 +643,6 @@ export default function ServicesPage() {
       laborShare = 0.26;
     }
 
-    // تطبيق معامل منطقة البصرة وتقريب الأرقام بالدينار العراقي
     const finalMinIqd = roundIqd(baseMinIqd * districtProfile.factor);
     const finalMaxIqd = Math.max(
       finalMinIqd + 50_000,
@@ -645,7 +738,7 @@ export default function ServicesPage() {
       'السلام عليكم فريق عقار مخرج بالبصرة',
       'اطلب عرض سعر رسمي وترتيب كشف ميداني لهذا المشروع:',
       `الخدمة: ${cleanWaText(selectedServiceLabel)}`,
-      `المنطقة: ${cleanWaText(district)}`,
+      `الحي الصغير / المنطقة: ${cleanWaText(district)}`,
       `القياس: ${quantity} ${cleanWaText(breakdown.unitLabel)} - ${cleanWaText(breakdown.scopeLabel)}`,
       `التقدير التقريبي: ${cleanWaText(formatIqdRange(breakdown.minIqd, breakdown.maxIqd))}`,
       `المدة المتوقعة: ${cleanWaText(breakdown.durationDays)}`,
@@ -762,7 +855,7 @@ export default function ServicesPage() {
         category: extraAnswer.includes('للمستقبل فقط')
           ? `🔍 [استفسار مستقبلي] حاسبة - ${selectedServiceLabel}`
           : `🔥 [زبون جاد - مقاولات] حاسبة - ${selectedServiceLabel}`,
-        summary: `المنطقة: ${district} | القياس: ${quantity} ${breakdown.unitLabel} | التقدير التقريبي: ${iqdRangeSummary}`,
+        summary: `الحي الصغير: ${district} | القياس: ${quantity} ${breakdown.unitLabel} | التقدير التقريبي: ${iqdRangeSummary}`,
         extra: combinedNotes.slice(0, 350),
         phone: normalizedPhone,
       });
@@ -819,13 +912,13 @@ export default function ServicesPage() {
               🧮 حاسبة تكلفة البناء والترميم بالبصرة — مجاناً 100% (بالدينار العراقي)
             </span>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black leading-tight">
-              اعرف التكلفة التقريبية لمنطقتك بالبصرة مجاناً..{' '}
+              اعرف التكلفة التقريبية لحيّك بالبصرة مجاناً..{' '}
               <span className="text-emerald-400">قبل ما تحچي ويه أي مقاول!</span>
             </h1>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
               أدخل تفاصيل مشروعك واحصل <strong className="text-white">مجاناً خلال 10 ثوانٍ</strong> على{' '}
               <strong className="text-emerald-300">نطاق تكلفة تقريبي بالدينار العراقي فقط</strong>{' '}
-              مقسّم (المواد + العمل + المدة) حسب منطقتك بالبصرة، مع{' '}
+              مقسّم (المواد + العمل + المدة) حسب حيّك الصغير بالبصرة، مع{' '}
               <strong className="text-white">تشخيص هندسي ذكي</strong> يكشف لك فخاخ التنفيذ — وبعدها إذا رغبت، نرتّب لك كشفاً ميدانياً وعرض سعر رسمياً ومكتوباً بإشراف المنصة وبـ 0% عمولة عليك.
             </p>
 
@@ -838,7 +931,7 @@ export default function ServicesPage() {
                 </div>
                 <div className="flex items-start gap-2.5">
                   <span className="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-md text-xs">2</span>
-                  <span>تحليل مجاني من المستشار الهندسي الذكي ينبّهك لطبيعة تربة/رطوبة منطقتك وأفخاخ المقاولين.</span>
+                  <span>تحليل مجاني من المستشار الهندسي الذكي ينبّهك لطبيعة تربة/رطوبة حيّك وأفخاخ المقاولين.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
                   <span className="bg-emerald-500/20 text-emerald-300 font-black px-2 py-0.5 rounded-md text-xs">3</span>
@@ -875,7 +968,7 @@ export default function ServicesPage() {
                       حاسبة تكلفة البناء والترميم بالبصرة (مجاناً)
                     </h2>
                     <p className="text-xs text-slate-500 mt-1">
-                      اختر نوع الشغل ومنطقتك ليظهر لك النطاق التقريبي بالدينار العراقي وتحليل الذكاء الاصطناعي فوراً:
+                      اختر نوع الشغل وحيّك الصغير ليظهر لك النطاق التقريبي بالدينار العراقي وتحليل الذكاء الاصطناعي فوراً:
                     </p>
                   </div>
 
@@ -914,21 +1007,25 @@ export default function ServicesPage() {
                     </div>
                   </div>
 
-                  {/* 2 & 3: المنطقة + القياس الحقيقي للخدمة */}
+                  {/* 2 & 3: الحي الصغير + القياس الحقيقي للخدمة */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                       <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
-                        2. المنطقة أو المجمع بالبصرة
+                        2. الحي الصغير أو المجمع بالبصرة
                       </label>
                       <select
                         value={district}
                         onChange={(e) => setDistrict(e.target.value)}
                         className="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-bold text-base outline-none focus:border-emerald-600"
                       >
-                        {ALL_BASRA_AREAS.map((areaName) => (
-                          <option key={areaName} value={areaName}>
-                            {areaName}
-                          </option>
+                        {SERVICES_DISTRICT_GROUPS.map((grp) => (
+                          <optgroup key={grp.label} label={grp.label}>
+                            {grp.items.map((areaName) => (
+                              <option key={areaName} value={areaName}>
+                                {areaName}
+                              </option>
+                            ))}
+                          </optgroup>
                         ))}
                       </select>
                       <p className="text-[11px] text-emerald-700 font-bold mt-1">
@@ -1114,7 +1211,6 @@ export default function ServicesPage() {
                     </label>
                   )}
 
-                  {/* حقل اختياري للمستشار الهندسي الذكي */}
                   <div>
                     <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
                       ملاحظة أو مشكلة معينة يحللها لك المستشار الذكي مجاناً (اختياري)
@@ -1145,7 +1241,6 @@ export default function ServicesPage() {
                 </form>
               ) : breakdown ? (
                 <div className="space-y-5">
-                  {/* شريط الملخص + زر التعديل */}
                   <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
@@ -1167,7 +1262,6 @@ export default function ServicesPage() {
                     </button>
                   </div>
 
-                  {/* 1. بطاقة النطاق التقديري التقريبي بالدينار العراقي فقط */}
                   <div className="bg-slate-900 text-white p-5 sm:p-6 rounded-2xl border-b-4 border-emerald-500 shadow-lg text-center space-y-2.5">
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <span className="inline-block text-[11px] font-bold bg-emerald-500/20 text-emerald-300 px-3 py-0.5 rounded-full">
@@ -1191,7 +1285,6 @@ export default function ServicesPage() {
                     </p>
                   </div>
 
-                  {/* 2. تفصيل البنود التقريبية بالدينار العراقي + المدة */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3">
                       <div className="text-[11px] font-bold text-slate-500">الكرستة والمواد</div>
@@ -1219,7 +1312,6 @@ export default function ServicesPage() {
                     </div>
                   </div>
 
-                  {/* 3. تشخيص المستشار الهندسي الذكي */}
                   <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-emerald-500/30 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1264,7 +1356,6 @@ export default function ServicesPage() {
                     )}
                   </div>
 
-                  {/* 4. التحويل المؤهل لفريق البصرة */}
                   {isSuccess ? (
                     <div className="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 text-center space-y-3.5">
                       <div className="text-4xl">✅</div>
@@ -1433,36 +1524,39 @@ export default function ServicesPage() {
           </div>
         </div>
 
-        {/* خدمة مكملة أسفل الحاسبة: الفحص الهندسي قبل الشراء والاستلام */}
-        <div className="mt-10 sm:mt-14 bg-gradient-to-l from-slate-900 via-slate-900 to-emerald-950/80 border border-amber-400/35 rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+        {/* ربط دائري مع خريطة أحياء البصرة */}
+        <div className="mt-10 sm:mt-14 bg-gradient-to-l from-slate-900 via-slate-900 to-emerald-950/80 border border-emerald-400/35 rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-amber-400 text-slate-950 font-black text-[11px] px-2.5 py-1 rounded-full">
-                📐 خدمة مستقلة — الفحص الهندسي قبل الشراء (Property Snagging)
+              <span className="bg-emerald-400 text-slate-950 font-black text-[11px] px-2.5 py-1 rounded-full">
+                🗺️ خريطة أحياء ومجمعات البصرة — لا للسعر عالخاص
               </span>
               <span className="text-emerald-300 text-xs font-extrabold">
-                البصرة • بغداد • أربيل
+                73+ حياً صغيراً ومجمعاً سكنياً
               </span>
             </div>
             <h2 className="text-lg sm:text-2xl font-black text-white">
-              قبل ما تشتري بيتاً أو تستلم شقة أو ترمّمها.. اكشف العيوب المخفية بالكاميرا الحرارية!
+              تبحث عن قطعة أرض للبناء أو بيت جاهز في ({district})؟
             </h2>
             <p className="text-slate-300 text-xs sm:text-sm max-w-3xl">
-              نفحص التسريبات والرطوبة والعزل والكهرباء بأجهزة دقيقة ونعطيك تقريراً مصوراً يحمي أموالك قبل التوقيع أو بدء الترميم.
+              تصفح أحدث عروض البيع والأراضي والمجمعات السكنية بأسعارها المعلنة مباشرة على الخريطة، أو أرسل طلبك لفريقنا الميداني ليجيبلك أنسب العروض من مكاتب الحي.
             </p>
           </div>
-          <Link className="shrink-0 text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-6 py-3.5 rounded-2xl text-sm shadow-lg transition" href="/services/snagging">
-            احسب تكلفة الفحص الهندسي ←
+          <Link
+            className="shrink-0 text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-6 py-3.5 rounded-2xl text-sm shadow-lg transition"
+            href={`/explore?type=sale&district=${encodeURIComponent(district)}`}
+          >
+            افتح خريطة ({district}) الآن ←
           </Link>
         </div>
 
-        {/* تنويه قانوني + رابط مهني منفصل ومنخفض البروز لبوابة الشركات (B2B) */}
+        {/* تنويه قانوني + رابط بوابة الشركاء (B2B) */}
         <div className="mt-8 border-t border-slate-800/80 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
           <p className="max-w-2xl leading-relaxed">
-            تنويه مهني: المقايسة المعروضة بالدينار العراقي استرشادية وتقريبية حسب متوسطات سوق البصرة وتخضع للكشف الميداني وجدول الكميات. دور «عقار مَخْرَج» هو تنظيم التسعير وربط العميل بمقاولين معتمدين، ويكون التعاقد والضمان التنفيذي مباشراً مع الجهة المنفذة ما لم يُطلب إشراف هندسي مستقل.
+            تنويه مهني: المقايسة المعروضة بالدينار العراقي استرشادية وتقريبية حسب متوسطات سوق البصرة وتخضع للكشف الميداني وجدول الكميات. دور «عقار مَخْرَج» هو تنظيم التسعير وربط العميل بمقاولين معتمدين، ويكون التعاقد والضمان التنفيذي مباشراً مع الجهة المنفذة.
           </p>
           <Link className="shrink-0 text-slate-300 hover:text-emerald-400 font-bold underline underline-offset-4 transition" href="/b2b">
-            هل تمثل شركة مقاولات أو مكتب هندسي؟ قدّم للاعتماد عبر بوابة الشركاء ←
+            هل تمثل مكتب عقار أو شركة مقاولات؟ انضم مجاناً عبر بوابة الشركاء ←
           </Link>
         </div>
       </section>
