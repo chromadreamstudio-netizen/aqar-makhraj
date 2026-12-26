@@ -8,6 +8,17 @@ import { supabase } from '../../lib/supabase';
 import { ADMIN_WHATSAPP } from '../../lib/basraData';
 import type { MarketListing } from '../../components/BasraLeafletMap';
 
+function normalizeAr(s: string): string {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[إأآا]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function formatListingPrice(item: Pick<MarketListing, 'price' | 'currency' | 'price_period'>) {
   if (item.currency === 'USD') {
     const suffix = item.price_period === 'monthly' ? ' / شهر' : '';
@@ -49,6 +60,7 @@ const TYPE_LABELS: Record<string, string> = {
   swap: '🔄 مراوس',
 };
 
+// استبعاد المحافظات الأخرى فقط بدون استبعاد (القبلة - حي بغداد) داخل البصرة
 const NON_BASRA_RE =
   /أربيل|اربيل|كوردستان|كردستان|العرصات|الجادرية|الجادريه|المنصور|الكرادة|الكراده|السيدية|سيديه|السليمانية|الموصل|النجف|كربلاء/;
 
@@ -69,6 +81,7 @@ const KEY_BASRA_COMPLEXES = [
 ];
 
 const KEY_BASRA_SUBDISTRICTS = [
+  'القبلة - حي بغداد',
   'شط العرب - الأكوات الثالثة',
   'شط العرب - الأكوات الثانية',
   'شط العرب - الأكوات الأولى',
@@ -93,7 +106,6 @@ const KEY_BASRA_SUBDISTRICTS = [
   'التحسينية',
   'العباسية',
   'الأندلس',
-  'القبلة - حي بغداد',
   'الطوبة والنخيلة',
   'حي المهندسين',
   'حي الخضراء',
@@ -383,11 +395,32 @@ export default function ExploreMapPage() {
       (name) => !complexSet.has(name) && !activeNames.has(name)
     );
 
-    return { complexes, activeSubdistricts, requestableSubdistricts };
+    const allSearchableLocations = [
+      ...complexes.map((x) => ({ name: x.name, count: x.count, isComplex: true })),
+      ...activeSubdistricts.map((x) => ({ name: x.name, count: x.count, isComplex: false })),
+      ...requestableSubdistricts.map((name) => ({ name, count: 0, isComplex: false })),
+    ];
+
+    return { complexes, activeSubdistricts, requestableSubdistricts, allSearchableLocations };
   }, [listings]);
 
+  // اكتشاف الأحياء والمجمعات المطابقة تلقائياً عند الكتابة في مربع البحث (مثل: بغداد -> القبلة - حي بغداد)
+  const matchedSearchLocations = useMemo(() => {
+    const qNorm = normalizeAr(searchQuery);
+    if (qNorm.length < 2) return [];
+    return groupedDistricts.allSearchableLocations
+      .filter((loc) => normalizeAr(loc.name).includes(qNorm))
+      .slice(0, 5);
+  }, [searchQuery, groupedDistricts.allSearchableLocations]);
+
+  const detectedLocationName = useMemo(() => {
+    if (districtFilter !== 'all') return districtFilter;
+    if (matchedSearchLocations.length > 0) return matchedSearchLocations[0].name;
+    return '';
+  }, [districtFilter, matchedSearchLocations]);
+
   const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const qNorm = normalizeAr(searchQuery);
     return listings.filter((item) => {
       if (filterType === 'compound') {
         if (!isCompoundItem(item)) return false;
@@ -395,9 +428,9 @@ export default function ExploreMapPage() {
         return false;
       }
       if (districtFilter !== 'all' && item.district !== districtFilter) return false;
-      if (q) {
-        const hay = `${item.title} ${item.district} ${item.description || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (qNorm) {
+        const hay = normalizeAr(`${item.title} ${item.district} ${item.description || ''}`);
+        if (!hay.includes(qNorm)) return false;
       }
       return true;
     });
@@ -440,18 +473,26 @@ export default function ExploreMapPage() {
     }
   }, []);
 
-  const currentDistrictLabel = districtFilter !== 'all' ? districtFilter : 'أحياء البصرة';
+  const currentDistrictLabel =
+    districtFilter !== 'all'
+      ? districtFilter
+      : detectedLocationName || (searchQuery.trim() ? searchQuery.trim() : 'أحياء البصرة');
+
+  const focusDistrictForMap =
+    districtFilter !== 'all' ? districtFilter : detectedLocationName || 'all';
+
   const isComplexSearch =
     filterType === 'compound' ||
-    (districtFilter !== 'all' && (districtFilter.startsWith('مجمع') || COMPOUND_RE.test(districtFilter)));
+    (currentDistrictLabel !== 'أحياء البصرة' &&
+      (currentDistrictLabel.startsWith('مجمع') || COMPOUND_RE.test(currentDistrictLabel)));
 
   // الحالة 2 و 3: طلب عقار خاص بالحي الصغير أو داخل مجمع سكني -> يُحوَّل فوراً لجروب أبو كرم
   const customRequestWaText = isComplexSearch
     ? `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن عقار (شراء كاش/أقساط أو إيجار) داخل (${
-        districtFilter !== 'all' ? districtFilter : 'مجمع سكني بالبصرة'
-      })${searchQuery.trim() ? ` — تفاصيل إضافية: ${searchQuery.trim()}` : ''}. أرجو تزويدي بأفضل العروض المتوفرة حالياً.`
+        currentDistrictLabel !== 'أحياء البصرة' ? currentDistrictLabel : 'مجمع سكني بالبصرة'
+      })${searchQuery.trim() && searchQuery.trim() !== currentDistrictLabel ? ` — تفاصيل إضافية: ${searchQuery.trim()}` : ''}. أرجو تزويدي بأفضل العروض المتوفرة حالياً.`
     : `السلام عليكم فريق عقار مَخْرَج بالبصرة، أبحث عن عقار في الحي الصغير (${currentDistrictLabel}) ولم أجد طلبي المناسب على الخريطة حالياً${
-        searchQuery.trim() ? ` (${searchQuery.trim()})` : ''
+        searchQuery.trim() && searchQuery.trim() !== currentDistrictLabel ? ` (${searchQuery.trim()})` : ''
       }. أرجو من فريقكم بالبصرة البحث لي عند مكاتب (${currentDistrictLabel}) وتزويدي بأقرب العروض.`;
 
   const customRequestWaHref = `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
@@ -516,7 +557,7 @@ export default function ExploreMapPage() {
             onClick={() => {
               trackMetaEvent('Lead', { source: 'explore_free_3m_partner_cta' });
               logMapClick({
-                district: districtFilter === 'all' ? 'البصرة' : districtFilter,
+                district: currentDistrictLabel,
                 listing_type: filterType === 'compound' ? 'developer' : 'office_free_3m',
                 click_type: 'free_3m_partner_cta',
               });
@@ -571,7 +612,7 @@ export default function ExploreMapPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث بالحي الصغير (الأكوات، كوت الحجاج، حي بغداد...)"
+            placeholder="ابحث بالحي الصغير (حي بغداد، الأكوات، كوت الحجاج...)"
             className="p-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-600 sm:flex-1 sm:max-w-xs"
           />
 
@@ -597,6 +638,30 @@ export default function ExploreMapPage() {
             </span>
           </div>
         </div>
+
+        {/* اقتراحات فورية للأحياء الصغيرة والمجمعات المطابقة للبحث */}
+        {districtFilter === 'all' && matchedSearchLocations.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5">
+            <span className="text-[11px] font-extrabold text-slate-500 shrink-0">
+              📍 انتقال سريع للحي:
+            </span>
+            {matchedSearchLocations.map((loc) => (
+              <button
+                key={loc.name}
+                type="button"
+                onClick={() => {
+                  setDistrictFilter(loc.name);
+                  setSearchQuery('');
+                  setSelectedProp(null);
+                }}
+                className="shrink-0 text-[11px] font-black bg-emerald-50 hover:bg-emerald-600 text-emerald-900 hover:text-white border border-emerald-300 px-2.5 py-1 rounded-lg transition-colors"
+              >
+                {loc.isComplex ? '🏗️ ' : '📍 '}
+                {loc.name} {loc.count > 0 ? `(${loc.count})` : '(طلب مباشر)'}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* منطقة العمل */}
@@ -639,7 +704,7 @@ export default function ExploreMapPage() {
                 🧭 شلون تشتري أو تستأجر عبر خريطة البصرة؟
               </div>
               <div className="text-[11px] text-slate-700 space-y-0.5 font-semibold">
-                <div>1️⃣ اختر الحي الصغير أو المجمع السكني من القائمة (مثلاً الأكوات، كوت الحجاج، النرجس).</div>
+                <div>1️⃣ اختر الحي الصغير أو المجمع السكني من القائمة (مثلاً حي بغداد، الأكوات، كوت الحجاج، النرجس).</div>
                 <div>2️⃣ اضغط على أي دبوس لتشوف السعر المعلن ونسّق المعاينة مباشرة عبر فريقنا بالبصرة.</div>
                 <div>3️⃣ ما لقيت طلبك؟ اضغط «اطلب عقارك الآن» وفريقنا الميداني يجيبلك العروض من مكاتب الحي.</div>
               </div>
@@ -853,7 +918,7 @@ export default function ExploreMapPage() {
             selectedId={selectedProp?.id || null}
             onSelect={handleSelectProperty}
             verifiedPhones={verifiedPhones}
-            focusDistrict={districtFilter}
+            focusDistrict={focusDistrictForMap}
           />
 
           {selectedProp && (
@@ -912,7 +977,6 @@ export default function ExploreMapPage() {
                     ? '🏗️ عرض مجمع سكني بالبصرة'
                     : '📍 عرض على خريطة البصرة — تنسيق فوري';
 
-                  // الحالة 1: يمر دائماً عبر رقم المنصة مع العنوان والحي والكود لربط المشتري + البائع في جروب أبو كرم
                   const waText = `السلام عليكم فريق عقار مَخْرَج بالبصرة، مهتم بهذا العرض على الخريطة: (${selectedProp.title}) في (${selectedProp.district}) بسعر ${formatListingPrice(selectedProp)} [#${selectedProp.id.slice(0, 6)}]${
                     mp?.company_name ? ` — (${mp.company_name})` : ''
                   }. أريد التأكد من توفره وترتيب المعاينة مع البائع أو استلام أقرب البدائل في (${selectedProp.district}).`;
@@ -973,7 +1037,6 @@ export default function ExploreMapPage() {
                   );
                 })()}
 
-                {/* الحالة 6: حاسبة البناء أو الترميم لهذا العقار */}
                 {selectedProp.listing_type !== 'rent' && (
                   <Link
                     href={buildServicesHref(selectedProp)}
@@ -1000,7 +1063,6 @@ export default function ExploreMapPage() {
 
                 {selectedProp.listing_type !== 'rent' ? (
                   <div className="grid grid-cols-2 gap-2">
-                    {/* الحالة 5: مراوس / مقايضة */}
                     <a
                       href={`https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(
                         `السلام عليكم فريق عقار مَخْرَج بالبصرة، أرغب بـ (مراوس / مقايضة) عقار في منطقة (${selectedProp.district}) وأريد عرض تفاصيل عقاري والمطلوب.`
