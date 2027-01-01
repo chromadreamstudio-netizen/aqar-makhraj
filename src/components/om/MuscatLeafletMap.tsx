@@ -35,6 +35,7 @@ export default function MuscatLeafletMap({
   const satLayerRef = useRef<import('leaflet').TileLayer | null>(null);
   const streetLayerRef = useRef<import('leaflet').TileLayer | null>(null);
   const [tileMode, setTileMode] = useState<'satellite' | 'streets'>('satellite');
+  const [mapReadyCount, setMapReadyCount] = useState(0);
 
   // تهيئة الخريطة مرة واحدة
   useEffect(() => {
@@ -69,6 +70,7 @@ export default function MuscatLeafletMap({
       streetLayerRef.current = streets;
       layerGroupRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
+      setMapReadyCount((c) => c + 1);
     }
 
     initMap();
@@ -96,7 +98,7 @@ export default function MuscatLeafletMap({
       if (map.hasLayer(sat)) map.removeLayer(sat);
       if (!map.hasLayer(street)) street.addTo(map);
     }
-  }, [tileMode]);
+  }, [tileMode, mapReadyCount]);
 
   // رسم القطع والمضلعات
   useEffect(() => {
@@ -178,7 +180,7 @@ export default function MuscatLeafletMap({
     return () => {
       active = false;
     };
-  }, [plots, selectedId, onSelectPlot]);
+  }, [plots, selectedId, onSelectPlot, mapReadyCount]);
 
   return (
     <div className={`relative w-full ${heightClass} rounded-2xl overflow-hidden border border-slate-200 shadow-inner bg-slate-900`}>
