@@ -156,6 +156,15 @@ export default function Navbar() {
           {/* ACTION BUTTONS */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
+              href="/om"
+              onClick={() => setOpen(false)}
+              className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 font-extrabold text-[11px] sm:text-xs px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl shadow-sm transition whitespace-nowrap"
+              title="بوابة مسقط  محول الكروكي وخرائط المكاتب"
+            >
+              <span className="text-[10px] font-black bg-amber-400/20 text-amber-300 px-1.5 py-0.5 rounded">OM</span>
+              <span>مسقط</span>
+            </Link>
+            <Link
               href="/add"
               onClick={() => setOpen(false)}
               className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] sm:text-sm px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl shadow-sm transition whitespace-nowrap"
