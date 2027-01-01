@@ -45,7 +45,7 @@ export default function MuscatLegalPage() {
             مزوّد الدفع العالمي <strong>Lemon Squeezy</strong> بصفته التاجر المسجّل (Merchant of Record).
             يمكنك إلغاء اشتراكك في أي وقت قبل تاريخ التجديد التالي، كما نلتزم بـ <strong>ضمان استرداد كامل خلال 7 أيام</strong> من
             تاريخ أول اشتراك في حال لم تناسبك الأداة، عبر مراسلة الدعم على{' '}
-            <a href="mailto:info@aqarmakhraj.com" className="text-emerald-700 font-bold underline">
+            <a href="mailto:info@aqarmakhraj.com" className="!text-emerald-800 font-extrabold underline">
               info@aqarmakhraj.com
             </a>.
           </p>
@@ -84,7 +84,7 @@ export default function MuscatLegalPage() {
             <strong>Privacy &amp; Support Contact:</strong> Uploaded survey images are processed solely to extract map
             coordinates. Payment details are handled exclusively by our payment processor. For billing, cancellation,
             or refund requests, contact our support team at{' '}
-            <a href="mailto:info@aqarmakhraj.com" className="text-emerald-700 font-bold underline">
+            <a href="mailto:info@aqarmakhraj.com" className="!text-emerald-800 font-extrabold underline">
               info@aqarmakhraj.com
             </a>.
           </p>

@@ -16,6 +16,7 @@ export default function MuscatNavbar() {
     { href: '/om', label: 'محول الكروكي الذكي' },
     { href: '/om/office/muscat-demo', label: 'نموذج مكتب حي' },
     { href: '/om#pricing', label: 'باقات المكاتب' },
+    { href: '/om/manage', label: 'لوحة المكتب' },
   ];
 
   return (
