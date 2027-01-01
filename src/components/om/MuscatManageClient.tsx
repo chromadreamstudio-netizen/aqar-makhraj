@@ -464,7 +464,24 @@ export default function MuscatManageClient() {
             </label>
 
             <div className="border border-slate-200 rounded-2xl p-4 space-y-2.5 bg-slate-50">
-              <div className="text-xs font-black text-slate-700">أو أدخل Northing / Easting يدوياً:</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-black text-slate-700">أو أدخل Northing / Easting يدوياً:</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNorthing('2611500');
+                    setEasting('639200');
+                    setDistrict('بوشر');
+                    setAreaSqm('600');
+                    setPlotNumber('715');
+                    setPriceOmr('68000');
+                    setTitle('أرض سكنية تجريبية — بوشر مسقط');
+                  }}
+                  className="text-[11px] font-black text-emerald-700 hover:underline"
+                >
+                  تعبئة إحداثيات تجريبية
+                </button>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="number"

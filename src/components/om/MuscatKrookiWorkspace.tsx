@@ -446,7 +446,9 @@ export default function MuscatKrookiWorkspace() {
                 <h3 className="text-xl font-black">باقة المكتب الذكي (Pro)</h3>
                 <div className="mt-3 flex items-baseline gap-1.5">
                   <span className="text-4xl font-black text-emerald-400">19</span>
-                  <span className="text-sm font-bold text-slate-300">ريال عماني / شهريا</span>
+                  <span className="text-sm font-bold text-slate-300">ريال عُماني / شهرياً</span>
+                </div>
+                <div className="text-xs font-extrabold text-emerald-300/90 mt-1" dir="ltr">$49 USD / month — billed securely via Lemon Squeezy
                 </div>
                 <ul className="mt-6 space-y-3 text-sm text-slate-200 font-medium">
                   <li> رابط خريطة تفاعلية خاصة بمكتبك فقط (بدون منافسين)</li>
@@ -475,7 +477,9 @@ export default function MuscatKrookiWorkspace() {
                 <h3 className="text-xl font-black">باقة الوكالات (Agency)</h3>
                 <div className="mt-3 flex items-baseline gap-1.5">
                   <span className="text-4xl font-black text-amber-400">39</span>
-                  <span className="text-sm font-bold text-slate-300">ريال عماني / شهريا</span>
+                  <span className="text-sm font-bold text-slate-300">ريال عُماني / شهرياً</span>
+                </div>
+                <div className="text-xs font-extrabold text-amber-300/90 mt-1" dir="ltr">$99 USD / month — billed securely via Lemon Squeezy
                 </div>
                 <ul className="mt-6 space-y-3 text-sm text-slate-300 font-medium">
                   <li> كل مزايا باقة المكتب الذكي</li>
