@@ -1,3 +1,4 @@
+import { checkOmRateLimit, getClientIp } from '@/lib/omRateLimit';
 ﻿import { NextResponse } from 'next/server';
 import {
   utm40nToLatLng,
@@ -84,6 +85,21 @@ async function parseKrookiWithGemini(imageBase64: string, mimeType: string): Pro
 }
 
 export async function POST(req: Request) {
+  const __omIp = getClientIp(req);
+  const __omLimit = checkOmRateLimit(`krooki:${__omIp}`, 10, 60 * 60 * 1000);
+  if (!__omLimit.allowed) {
+    return Response.json(
+      { error: 'تم الوصول للحد المجاني المؤقت (10 تحويلات في الساعة). جرّب بعد قليل أو اشترك لفتح التحويل غير المحدود.' },
+      { status: 429 }
+    );
+  }
+  const __omLen = Number(req.headers.get('content-length') || '0');
+  if (__omLen > 6 * 1024 * 1024) {
+    return Response.json(
+      { error: 'حجم الصورة كبير جداً. يرجى رفع صورة كروكي أقل من 6 ميجابايت.' },
+      { status: 413 }
+    );
+  }
   try {
     const body = await req.json();
     let parsed: KrookiParsed = {};

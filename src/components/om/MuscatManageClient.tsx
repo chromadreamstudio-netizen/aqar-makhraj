@@ -400,6 +400,12 @@ export default function MuscatManageClient() {
         </div>
       </div>
 
+      {office.slug === 'muscat-demo' && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-xs font-bold">
+          أنت الآن في <strong>وضع التجربة الآمن (muscat-demo)</strong>: يمكنك تجربة إضافة وحذف الأراضي بحرية لكن التعديلات للعرض المؤقت فقط ولا تُغيّر البيانات العامة.
+        </div>
+      )}
+
       {/* التبويبات */}
       <div className="flex gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
         <button

@@ -153,7 +153,7 @@ export async function POST(req: Request) {
         .eq('office_slug', targetSlug)
         .maybeSingle();
 
-      const managePin = existingPin?.manage_pin || String(crypto.randomInt(100000, 999999));
+      const managePin = existingPin?.manage_pin || Array.from(crypto.randomBytes(12), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
       if (!existingPin) {
         await sb.from('om_office_secrets').insert({ office_slug: targetSlug, manage_pin: managePin });
       }
